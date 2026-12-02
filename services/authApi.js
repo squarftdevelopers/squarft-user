@@ -30,7 +30,16 @@ export const authApi = {
         return response.data || [];
     },
 
-    startLogin: async (phone) => authApi.sendOtp(phone, 'login'),
+    startLogin: async (phone) => {
+        try {
+            return await authApi.sendOtp(phone, 'login');
+        } catch (error) {
+            if (error.status === 400 && error.message === 'No account found with this phone number') {
+                return { needsRegistration: true };
+            }
+            throw error;
+        }
+    },
 
     login: (verified_token) =>
         request('/auth/login', {

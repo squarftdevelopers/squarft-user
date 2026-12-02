@@ -19,15 +19,17 @@ test('existing phone receives login OTP', async () => {
     expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ phone: '+919876543210', purpose: 'login', role: 'user' });
 });
 
-test('unknown phone is rejected at the login phone step', async () => {
+test('unknown phone starts registration and clears previous registration details', async () => {
     response(400, { message: 'No account found with this phone number' });
     const store = makeStore();
     store.dispatch(setBranch({ id: 'old-branch', name: 'Old' }));
     store.dispatch(setFullName('Old Name'));
     const result = await store.dispatch(startLoginThunk({ phone: '+919876543210' }));
-    expect(startLoginThunk.rejected.match(result)).toBe(true);
-    expect(result.payload).toBe('No account found with this phone number');
-    expect(store.getState().auth).toMatchObject({ otpToken: null, error: 'No account found with this phone number' });
+    expect(startLoginThunk.fulfilled.match(result)).toBe(true);
+    expect(result.payload).toEqual({ needsRegistration: true });
+    expect(store.getState().auth).toMatchObject({
+        otpFlow: 'register', otpToken: null, error: null, fullName: '', branchId: null,
+    });
     expect(global.fetch).toHaveBeenCalledTimes(1);
 });
 
