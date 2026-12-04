@@ -14,7 +14,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Audio } from "expo-av";
+import { playSoundEffect } from "../../utils/playSoundEffect";
 import { Stack, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -100,17 +100,9 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function playChatSound(soundAsset) {
+function playChatSound(soundAsset) {
   try {
-    const { sound } = await Audio.Sound.createAsync(soundAsset, {
-      shouldPlay: true,
-      volume: 0.45,
-    });
-    sound.setOnPlaybackStatusUpdate((status) => {
-      if (status.isLoaded && status.didJustFinish) {
-        sound.unloadAsync();
-      }
-    });
+    playSoundEffect(soundAsset, 0.45);
   } catch (error) {
     console.log("Chat sound failed:", error.message);
   }

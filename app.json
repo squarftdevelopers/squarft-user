@@ -7,9 +7,9 @@
     "icon": "./assets/icons/app-icon.png",
     "scheme": "squarftuser",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "owner": "squarft-team",
     "ios": {
+      "icon": "./assets/icons/app-icon.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.squarft.user",
       "infoPlist": {
@@ -17,10 +17,6 @@
         "NSMicrophoneUsageDescription": "Allow SquarFT to use your microphone for AI voice and video calls.",
         "NSLocationWhenInUseUsageDescription": "Allow SquarFT to use your location to show nearby projects.",
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "bitcode": false,
-      "config": {
-        "googleMapsApiKey": ""
       }
     },
     "android": {
@@ -28,7 +24,6 @@
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.squarft.user",
       "permissions": [
@@ -42,20 +37,11 @@
         "android.permission.BLUETOOTH",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
-      ],
-      "config": {
-        "googleMaps": {
-          "apiKey": "AIzaSyDiYnY4FG1juihWvHEgM-NSz2aEKUsKing"
-        }
-      }
-    },
-    "androidNavigationBar": {
-      "backgroundColor": "#ffffff",
-      "barStyle": "dark-content"
+      ]
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png",
+      "favicon": "./assets/icons/app-icon.png",
       "bundler": "metro"
     },
     "plugins": [
@@ -103,17 +89,23 @@
           "locationWhenInUsePermission": "Allow SquarFT to use your location to show nearby projects."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-asset",
+      [
+        "expo-navigation-bar",
+        {
+          "style": "light",
+          "enforceContrast": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
-    "splash": {
-      "image": "./assets/icons/icon.png",
-      "resizeMode": "contain",
-      "imageWidth": 200,
-      "backgroundColor": "#4848ff",
-      "dark": {
-        "backgroundColor": "#4848ff"
-      }
-    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
@@ -126,7 +118,7 @@
       }
     },
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/82b2ad3e-48ad-4c46-8af9-f319a0ed9905"

@@ -1,8 +1,7 @@
 import { View, Text, ScrollView, Pressable, StyleSheet, Animated, RefreshControl, Easing } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
-import { useRouter } from "expo-router";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchMyDeals } from "../../../store/slices/dealsSlice";
 import EmptyPropertySection from "../../../components/EmptyPropertySection";

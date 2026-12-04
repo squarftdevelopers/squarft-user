@@ -152,7 +152,9 @@ export default function LocationPicker() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <MapWithLayers component={MapView} layersTop={110}
         ref={mapRef}
-        provider={PROVIDER_GOOGLE}
+        provider={Platform.OS === "android" || Constants.expoConfig?.extra?.GOOGLE_MAPS_IOS_API_KEY
+              ? PROVIDER_GOOGLE
+              : undefined}
         style={{ flex: 1 }}
         initialRegion={{ ...coordinate, latitudeDelta: 0.04, longitudeDelta: 0.04 }}
         onPress={(event) => chooseCoordinate(event.nativeEvent.coordinate)}

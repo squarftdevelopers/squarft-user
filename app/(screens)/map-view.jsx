@@ -244,7 +244,9 @@ function NativeProjectMap({ items, selectedId, userLocation, onSelectProject, ro
         <MapWithLayers component={MapView} layersTop={90}
             ref={mapRef}
             style={{ flex: 1 }}
-            provider={PROVIDER_GOOGLE}
+            provider={Platform.OS === "android" || Constants.expoConfig?.extra?.GOOGLE_MAPS_IOS_API_KEY
+              ? PROVIDER_GOOGLE
+              : undefined}
             initialRegion={initialRegion}
             mapType="standard"
             showsCompass

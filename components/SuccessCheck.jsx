@@ -1,7 +1,7 @@
 import { useRef, useEffect } from "react";
 import { Animated, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { Audio } from "expo-av";
+import { playSoundEffect } from "../utils/playSoundEffect";
 import * as Haptics from "expo-haptics";
 
 export default function SuccessCheck() {
@@ -13,19 +13,11 @@ export default function SuccessCheck() {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
         // Sound
-        (async () => {
-            try {
-                const { sound } = await Audio.Sound.createAsync(
-                    { uri: "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" },
-                    { shouldPlay: true, volume: 0.6 }
-                );
-                sound.setOnPlaybackStatusUpdate((status) => {
-                    if (status.didJustFinish) sound.unloadAsync();
-                });
-            } catch {
-                // skip silently
-            }
-        })();
+        try {
+            playSoundEffect({ uri: "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" }, 0.6);
+        } catch {
+            // Skip the sound if playback is unavailable.
+        }
 
         // Animation: 0 → 1.2 → 1 with spring bounce
         Animated.sequence([

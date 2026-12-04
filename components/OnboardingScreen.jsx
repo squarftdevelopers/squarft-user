@@ -15,7 +15,7 @@ export default function OnboardingScreen({ image, activeIndex, nextHref }) {
 
     return (
         <View className="flex-1 bg-[#F2EFFF] overflow-hidden">
-            <StatusBar style="dark" translucent backgroundColor="transparent" />
+            <StatusBar style="dark" />
             <Image
                 source={image}
                 className="absolute inset-0 h-full w-full"

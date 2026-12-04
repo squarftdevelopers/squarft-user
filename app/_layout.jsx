@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { useFonts } from "expo-font";
 import { Alert, AppState, BackHandler, Platform } from "react-native";
-import * as NavigationBar from "expo-navigation-bar";
 import "../global.css";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { FontAwesome, Ionicons, MaterialIcons, MaterialCommunityIcons, AntDesign, Feather, Octicons, FontAwesome6 } from "@expo/vector-icons";
@@ -190,19 +189,12 @@ export default function RootLayout() {
         PublicSans_800ExtraBold,
     });
 
-    useEffect(() => {
-        if (Platform.OS !== "android") return;
-
-        NavigationBar.setBackgroundColorAsync("#ffffff").catch(() => { });
-        NavigationBar.setButtonStyleAsync("dark").catch(() => { });
-    }, []);
-
     if (!fontsLoaded && !fontError) return null;
 
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
             <SafeAreaProvider>
-                <StatusBar style="dark" backgroundColor="transparent" translucent={true} />
+                <StatusBar style="dark" />
                 <Provider store={store}>
                     <BottomSheetModalProvider>
                         <AuthHydrator />
