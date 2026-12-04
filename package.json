@@ -26,7 +26,7 @@
     "@gorhom/bottom-sheet": "^5.2.8",
     "@livekit/react-native": "^2.11.0",
     "@livekit/react-native-expo-plugin": "1.0.2",
-    "@livekit/react-native-webrtc": "^144.1.0",
+    "@livekit/react-native-webrtc": "144.1.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@reduxjs/toolkit": "^2.11.2",
     "babel-preset-expo": "~58.0.28",
