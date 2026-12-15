@@ -9,13 +9,19 @@
       "distribution": "internal",
       "environment": "development",
       "channel": "development",
-      "node": "24.12.0"
+      "node": "24.12.0",
+      "env": {
+        "EXPO_PUBLIC_USE_RN_FETCH": "1"
+      }
     },
     "preview": {
       "distribution": "internal",
       "environment": "production",
       "channel": "preview",
       "node": "24.12.0",
+      "env": {
+        "EXPO_PUBLIC_USE_RN_FETCH": "1"
+      },
       "android": {
         "buildType": "apk"
       }
@@ -24,6 +30,9 @@
       "environment": "production",
       "channel": "production",
       "node": "24.12.0",
+      "env": {
+        "EXPO_PUBLIC_USE_RN_FETCH": "1"
+      },
       "autoIncrement": true
     },
     "production-apk": {
