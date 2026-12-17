@@ -161,7 +161,7 @@ export default function PropertyDetailModal({
     const areaValue = variant.area_sqft ?? variant.total_area_sqft ?? project.areaSqft ?? project.area_sqft ?? null;
     const rawPossession = variant.possession_status || variant.possession || project.possessionStatus || project.possession || '—';
     const possessionValue = String(rawPossession).replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
-    const towerValue = variant.tower_no || variant.tower || project.tower_no || project.towers || "\u2014";
+    const towerValue = variant.tower_no || variant.tower || variant.tower_name || project.tower_no || project.tower_name || project.towers || "\u2014";
     const basePriceValue = variant.base_price ?? variant.price ?? variant.priceRange ?? variant.price_from ?? null;
     const priceText = formatCompactPrice(basePriceValue) || (typeof basePriceValue === 'string' && basePriceValue.trim() ? basePriceValue : 'Contact for price');
     const areaText = variant.area || (areaValue ? `${areaValue} sq.ft.` : "\u2014");
