@@ -802,8 +802,6 @@ export default function ProjectDetail() {
         city: project.city ?? "",
         pincode: project.pincode ?? "",
         location: project.location ?? "",
-        latitude: project.latitude != null ? String(project.latitude) : "",
-        longitude: project.longitude != null ? String(project.longitude) : "",
         cover_image_url: savedProjectData.cover_image_url ?? "",
       },
     });
