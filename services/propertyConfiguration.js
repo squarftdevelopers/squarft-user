@@ -1,5 +1,31 @@
 const cleanValue = (value) => String(value ?? '').trim();
 
+export const normalizePropertyAmenities = (value) => {
+    let items = value;
+
+    if (typeof items === 'string') {
+        const text = items.trim();
+        if (!text) return [];
+        try {
+            items = JSON.parse(text);
+        } catch {
+            return [text];
+        }
+    }
+
+    if (!Array.isArray(items)) {
+        items = items == null ? [] : [items];
+    }
+
+    return items
+        .map((item) => {
+            if (typeof item === 'string') return item.trim();
+            if (item && typeof item === 'object') return String(item.name ?? item.label ?? '').trim();
+            return '';
+        })
+        .filter(Boolean);
+};
+
 const toTitleCase = (value) => cleanValue(value)
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')

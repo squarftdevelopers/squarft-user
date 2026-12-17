@@ -20,7 +20,7 @@ import {
 } from "../../store/slices/propertiesSlice";
 import ZoomableImage from "./ZoomableImage";
 import ImageLightbox from "../ImageLightbox";
-import { getProjectPropertyCardConfig } from "../../services/propertyConfiguration";
+import { getProjectPropertyCardConfig, normalizePropertyAmenities } from "../../services/propertyConfiguration";
 
 const { width } = Dimensions.get("window");
 
@@ -176,9 +176,10 @@ export default function PropertyDetailModal({
     const galleryImages = propertyImages.length > 0 ? propertyImages : projectImages;
     const heroImage = galleryImages[0] ? { uri: galleryImages[0] } : null;
     const inventoryValue = variant.inventory ?? project.inventory ?? `${project.units ?? "—"}`;
-    const amenitiesList = (variant.amenities?.length ? variant.amenities : (project.amenities || []))
-        .map((a) => (typeof a === 'string' ? a : a?.name))
-        .filter(Boolean);
+    const variantAmenities = normalizePropertyAmenities(variant.amenities);
+    const amenitiesList = variantAmenities.length
+        ? variantAmenities
+        : normalizePropertyAmenities(project.amenities);
 
     const handleToggleSave = async () => {
         if (!project.id) return;

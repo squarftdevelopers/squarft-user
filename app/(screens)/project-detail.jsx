@@ -27,7 +27,7 @@ import BookVisitModal from "../../components/projectDetail/BookVisitModal";
 import DetailFooter from "../../components/projectDetail/DetailFooter";
 import ReraStatusBadge from "../../components/ReraStatusBadge";
 import BuilderModal from "../../components/projectDetail/BuilderModal";
-import { getProjectPropertyCardConfig } from "../../services/propertyConfiguration";
+import { getProjectPropertyCardConfig, normalizePropertyAmenities } from "../../services/propertyConfiguration";
 import { getProjectImageUrls, maskBuilderName, maskProjectName } from "../../services/projectDisplay";
 
 const frame260 = require("../../assets/images/Frame 26086854.png");
@@ -268,7 +268,7 @@ function normalizeFloorPlan(plan) {
     area: plan.area || (areaSqft ? `${areaSqft} sqft` : null),
     price: plan.price ?? plan.base_price ?? plan.price_from ?? null,
     image: plan.image || plan.floor_plan_url || plan.cover_image || null,
-    amenities: Array.isArray(plan.amenities) ? plan.amenities : [],
+    amenities: normalizePropertyAmenities(plan.amenities),
   };
 }
 
