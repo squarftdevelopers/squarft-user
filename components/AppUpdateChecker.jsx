@@ -10,7 +10,6 @@ import {
     Text,
     View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { checkAppVersion } from "../services/appVersionApi";
 
 const ANDROID_MARKET_URL = "market://details?id=com.squarft.user";
@@ -77,10 +76,7 @@ export default function AppUpdateChecker({ enabled }) {
             onRequestClose={() => setVisible(false)}
         >
             <View className="flex-1 items-center justify-center bg-black/55 px-6">
-                <View className="w-full max-w-[380px] rounded-3xl bg-white px-6 pb-5 pt-7">
-                    <View className="mb-4 h-14 w-14 items-center justify-center self-center rounded-2xl bg-[#F0EEFF]">
-                        <Ionicons name="cloud-download-outline" size={29} color="#4A43EC" />
-                    </View>
+                <View className="w-full max-w-[380px] rounded-3xl bg-white px-6 pb-5 pt-6">
                     <Text className="text-center text-xl font-manrope-extrabold text-[#171923]">
                         Update available
                     </Text>
