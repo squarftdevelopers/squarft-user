@@ -18,9 +18,31 @@ const siteVisitBanner = require("../../assets/images/sitevisit_banner.png");
 const TAB_BAR_HEIGHT = Platform.OS === "ios" ? 88 : 82;
 const ACTION_BAR_TAB_MARGIN = 60;
 
-function VisitThumbnail({ source, className }) {
-  if (!source) return <View className={`${className} bg-gray-100`} />;
-  return <Image source={typeof source === 'string' ? { uri: source } : source} className={className} resizeMode="cover" />;
+function VisitThumbnail({ source, fallbackSource, className }) {
+  const [imageState, setImageState] = useState(null);
+  const hasCurrentState = imageState?.source === source && imageState?.fallbackSource === fallbackSource;
+  const useFallback = hasCurrentState && imageState.useFallback;
+  const unavailable = hasCurrentState && imageState.unavailable;
+  const primary = typeof source === 'string' ? { uri: source } : source;
+  const fallback = typeof fallbackSource === 'string' ? { uri: fallbackSource } : fallbackSource;
+  const primaryKey = typeof source === 'string' ? source : source?.uri || source;
+  const fallbackKey = typeof fallbackSource === 'string' ? fallbackSource : fallbackSource?.uri || fallbackSource;
+  const activeSource = useFallback || !primary ? fallback : primary;
+  if (unavailable || !activeSource) return <View className={`${className} bg-gray-100`} />;
+  return (
+    <Image
+      source={activeSource}
+      onError={() => {
+        if (!useFallback && fallback && primaryKey !== fallbackKey) {
+          setImageState({ source, fallbackSource, useFallback: true, unavailable: false });
+        } else {
+          setImageState({ source, fallbackSource, useFallback, unavailable: true });
+        }
+      }}
+      className={className}
+      resizeMode="cover"
+    />
+  );
 }
 
 const formatVisitPrice = (visit = {}) => {
@@ -244,6 +266,7 @@ export default function Visit() {
       // Do not substitute an unrelated stock/fallback illustration.
       image: v.property_image || v.project_cover_image_url || null,
       imageMain: v.property_image || v.project_cover_image_url || null,
+      projectImage: v.project_cover_image_url || null,
       status: visitDisplayStatus(v),
       cancellationReason: v.cancellation_reason || '',
       dateFull: new Date(v.slot_start).toLocaleString('en-US', { 
@@ -462,7 +485,7 @@ export default function Visit() {
                             <View className={`w-[20px] h-[20px] rounded-full border items-center justify-center self-center mr-2.5 ${isSelected ? 'bg-[#4A43EC] border-[#4A43EC]' : 'border-gray-300'}`}>
                               {isSelected && <Feather name="check" size={12} color="white" />}
                             </View>
-                            <VisitThumbnail source={visit.image || visit.imageMain} className="w-[58px] rounded-lg mr-2.5" />
+                            <VisitThumbnail source={visit.propertyImage || visit.image || visit.imageMain} fallbackSource={visit.projectImage} className="w-[58px] rounded-lg mr-2.5" />
                             <View className="flex-1 pr-2">
                               <Text className="text-[13px] font-manrope-bold text-gray-900 mb-0.5" numberOfLines={1}>
                                 {getProjectPropertyCardConfig(visit.variantDetails || visit) || visit.variantDetails?.title || visit.variant || typeLabel || visit.title || visit.name || "Property"}
@@ -540,7 +563,7 @@ export default function Visit() {
                 <View key={visit.id} className="mx-3 mt-2.5 bg-white rounded-xl border border-gray-100 overflow-hidden shadow-sm">
                   <View className="p-3">
                     <View className="flex-row mb-2.5">
-                      <VisitThumbnail source={visit.image || visit.imageMain} className="w-14 h-14 rounded-lg mr-2.5" />
+                      <VisitThumbnail source={visit.image || visit.imageMain} fallbackSource={visit.projectImage} className="w-14 h-14 rounded-lg mr-2.5" />
                       <View className="flex-1 justify-center">
                         <View className={`${visit.status === "CANCELLED" ? "bg-[#FEE2E2]" : "bg-[#EEECFF]"} self-start px-2 py-0.5 rounded-md mb-1.5`}>
                           <Text className={`${visit.status === "CANCELLED" ? "text-[#DC2626]" : "text-[#4A43EC]"} text-[8px] font-manrope-bold tracking-wider uppercase`}>
@@ -652,7 +675,7 @@ export default function Visit() {
                   <View key={visit.id} className="mx-3 mt-2.5 bg-white rounded-xl border border-gray-100 overflow-hidden shadow-sm">
                     <View className="p-3">
                       <View className="flex-row mb-2.5">
-                        <VisitThumbnail source={visit.image || visit.imageMain} className="w-14 h-14 rounded-lg mr-2.5" />
+                        <VisitThumbnail source={visit.image || visit.imageMain} fallbackSource={visit.projectImage} className="w-14 h-14 rounded-lg mr-2.5" />
                         <View className="flex-1 justify-center">
                           <View className={`self-start px-2 py-0.5 rounded-md mb-1.5 ${statusBadgeClass}`}>
                             <Text className={`text-[8px] font-manrope-bold tracking-wider uppercase ${statusTextClass}`}>

@@ -55,6 +55,10 @@ export default function BookVisitModal({ visible, onClose, project }) {
         selectedOptions.forEach((option, index) => {
             const variantType = option.type || option.title;
             const propertyId = option.property_id || option.source_property_id || option.id;
+            const propertyImage = getImageSource(
+                option.image || option.floor_plan_url || option.cover_image,
+                project.imageMain,
+            );
 
             dispatch(addSiteVisit({
                 id: propertyId || `${project.id}_${timestamp}_${index}`,
@@ -66,8 +70,10 @@ export default function BookVisitModal({ visible, onClose, project }) {
                 city: project.city,
                 area: project.area,
                 location: project.location,
-                image: getImageSource(option.image || option.cover_image, project.imageMain),
-                imageMain: getImageSource(option.image || option.cover_image, project.imageMain),
+                image: propertyImage,
+                imageMain: propertyImage,
+                propertyImage,
+                projectImage: project.imageMain,
                 imageThumb: project.imageThumb,
                 variant: variantType,
                 selectedUnits: [variantType],

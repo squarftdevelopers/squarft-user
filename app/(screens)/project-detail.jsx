@@ -715,6 +715,7 @@ export default function ProjectDetail() {
       imageMain: toImageSource(coverImage, base.imageMain),
       imageThumb: toImageSource(activeApiProject.thumbnail_url || activeApiProject.image_thumb, toImageSource(coverImage, base.imageThumb || base.imageMain)),
       media: activeApiProject.media || base.media || [],
+      property_images: activeApiProject.property_images || base.property_images || [],
       projectImages: projectImages.length > 0 ? projectImages : getProjectMediaImages(base),
       units: unitsValue,
       launchedIn: launchedValue ? formatProjectDate(launchedValue) : base.launchedIn,

@@ -258,12 +258,27 @@ const propertiesSlice = createSlice({
             state.searchQuery = action.payload;
         },
         addSiteVisit: (state, action) => {
-            const exists = state.bookedSiteVisits.some((v) => v.id === action.payload.id);
-            if (!exists) {
+            const existingIndex = state.bookedSiteVisits.findIndex((visit) => visit.id === action.payload.id);
+            if (existingIndex === -1) {
                 state.bookedSiteVisits.push({
                     ...action.payload,
                     propertyIds: action.payload.propertyIds || [], 
                 });
+            } else {
+                const existing = state.bookedSiteVisits[existingIndex];
+                const propertyImage = action.payload.propertyImage
+                    || action.payload.image
+                    || existing.propertyImage
+                    || existing.image
+                    || existing.imageMain;
+                state.bookedSiteVisits[existingIndex] = {
+                    ...existing,
+                    ...action.payload,
+                    image: propertyImage,
+                    imageMain: propertyImage,
+                    propertyImage,
+                    projectImage: action.payload.projectImage || existing.projectImage,
+                };
             }
         },
         removeSiteVisit: (state, action) => {
