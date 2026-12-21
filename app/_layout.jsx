@@ -27,6 +27,7 @@ import { setCoordinates, setLocationPermission } from "../store/slices/locationS
 import { hydrateAuthThunk, logoutThunk } from "../store/slices/authSlice";
 import { getJwtExpiryMs, isJwtExpired } from "../utils/tokenExpiry";
 import AnimatedSplashScreen from "../components/AnimatedSplashScreen";
+import AppUpdateChecker from "../components/AppUpdateChecker";
 
 if (!globalThis.__SQUARFT_LIVEKIT_GLOBALS_REGISTERED__) {
     registerGlobals();
@@ -210,6 +211,7 @@ export default function RootLayout() {
                             <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: "none" }} />
                             <Stack.Screen name="(screens)" options={{ headerShown: false }} />
                         </Stack>
+                        <AppUpdateChecker enabled={!showAnimatedSplash} />
                         {showAnimatedSplash && (
                             <AnimatedSplashScreen onFinish={() => setShowAnimatedSplash(false)} />
                         )}
