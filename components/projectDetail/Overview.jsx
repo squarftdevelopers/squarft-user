@@ -4,7 +4,10 @@ import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import BuilderModal from "./BuilderModal";
 import PropertyDetailModal from "./PropertyDetailModal";
-import { getProjectPropertyCardConfig } from "../../services/propertyConfiguration";
+import {
+    getProjectPropertyCardConfig,
+    getUniqueProjectPropertyVariants,
+} from "../../services/propertyConfiguration";
 import EmptyPropertySection from "../EmptyPropertySection";
 import { maskBuilderName, maskProjectName } from "../../services/projectDisplay";
 
@@ -146,6 +149,9 @@ export default function Overview({ project, buildingPermission }) {
     );
 
     const resaleItems = project.resaleProperties?.length > 0 ? project.resaleProperties : [];
+    const variantItems = getUniqueProjectPropertyVariants(
+        Array.isArray(project.variants) ? project.variants : project.floorPlans,
+    );
     const recommendedItems = project.recommendedProperties?.length > 0
         ? project.recommendedProperties.filter((item) => item.id !== project.id)
         : [];
@@ -160,7 +166,7 @@ export default function Overview({ project, buildingPermission }) {
                 contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingBottom: 8 }}
                 className="mb-4 mt-4"
             >
-                {(project.variants || project.floorPlans || []).map((v, i) => (
+                {variantItems.map((v, i) => (
                     <View
                         key={i}
                         style={{ width: CARD_WIDTH, ...cardShadow }}
@@ -196,7 +202,7 @@ export default function Overview({ project, buildingPermission }) {
                         </View>
                     </View>
                 ))}
-                {(project.variants || project.floorPlans || []).length === 0 && (
+                {variantItems.length === 0 && (
                     <EmptySection
                         icon="floor-plan"
                         title="Configurations In Progress"

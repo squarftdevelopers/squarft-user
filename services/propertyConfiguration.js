@@ -69,3 +69,15 @@ export const getProjectPropertyCardConfig = (property = {}) => {
 
     return configuration || subtypeLabel;
 };
+
+export const getUniqueProjectPropertyVariants = (variants = []) => {
+    const seen = new Set();
+    return (Array.isArray(variants) ? variants : []).filter((variant) => {
+        const label = getProjectPropertyCardConfig(variant)
+            || cleanValue(variant?.title || variant?.name || variant?.property_name);
+        const key = label.toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+};

@@ -1,5 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { getProjectPropertyCardConfig } from '../services/propertyConfiguration';
+import {
+    getProjectPropertyCardConfig,
+    getUniqueProjectPropertyVariants,
+} from '../services/propertyConfiguration';
 
 describe('project-detail property card configuration', () => {
     it('shows BHK and sub_type for residential properties', () => {
@@ -24,5 +27,16 @@ describe('project-detail property card configuration', () => {
             sub_type: 'office',
             property_subtype: 'commercial_unit',
         })).toBe('Office');
+    });
+
+    it('keeps only one representative variant per configuration', () => {
+        const variants = [
+            { id: 'apartment-1', configuration: '3 BHK', property_subtype: 'apartment' },
+            { id: 'apartment-2', configuration: '3 BHK', property_subtype: 'apartment' },
+            { id: 'plot-1', configuration: 'Standard plot', property_subtype: 'plot' },
+        ];
+
+        expect(getUniqueProjectPropertyVariants(variants).map((variant) => variant.id))
+            .toEqual(['apartment-1', 'plot-1']);
     });
 });
