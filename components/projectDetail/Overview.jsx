@@ -4,10 +4,8 @@ import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import BuilderModal from "./BuilderModal";
 import PropertyDetailModal from "./PropertyDetailModal";
-import {
-    getProjectPropertyCardConfig,
-    getUniqueProjectPropertyVariants,
-} from "../../services/propertyConfiguration";
+import { getProjectPropertyCardConfig } from "../../services/propertyConfiguration";
+import { buildVisitOptions } from "../../services/visitBookingOptions";
 import EmptyPropertySection from "../EmptyPropertySection";
 import { maskBuilderName, maskProjectName } from "../../services/projectDisplay";
 
@@ -81,6 +79,7 @@ function getPropertyImage(item, fallback) {
 
 function buildPropertyVariant(item) {
     const propertyTitle = getPropertyTitle(item);
+    const propertyImage = item.visitImage || item.image || item.cover_image || item.cover_image_url || item.image_url;
     return {
         ...item,
         title: propertyTitle,
@@ -88,7 +87,8 @@ function buildPropertyVariant(item) {
         price: item.price ?? item.priceRange ?? item.variants?.[0]?.priceRange ?? item.base_price ?? item.price_from ?? item.min_price,
         base_price: item.base_price ?? item.price_from ?? item.min_price,
         area: item.area_sqft ? `${item.area_sqft} sqft` : item.area,
-        image: item.cover_image || item.cover_image_url || item.image || item.image_url,
+        cover_image: propertyImage,
+        image: propertyImage,
     };
 }
 
@@ -149,9 +149,7 @@ export default function Overview({ project, buildingPermission }) {
     );
 
     const resaleItems = project.resaleProperties?.length > 0 ? project.resaleProperties : [];
-    const variantItems = getUniqueProjectPropertyVariants(
-        Array.isArray(project.variants) ? project.variants : project.floorPlans,
-    );
+    const variantItems = buildVisitOptions(project).filter((option) => !option.isResale);
     const recommendedItems = project.recommendedProperties?.length > 0
         ? project.recommendedProperties.filter((item) => item.id !== project.id)
         : [];
