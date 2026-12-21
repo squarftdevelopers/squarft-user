@@ -146,6 +146,8 @@ export default function BudgetRangePicker({ values, onChange, onDragStart, onDra
                             onAccessibilityAction={({ nativeEvent }) => {
                                 updateThumb(thumb, indices[thumb] + (nativeEvent.actionName === "increment" ? 1 : -1));
                             }}
+                            onStartShouldSetResponderCapture={() => true}
+                            onMoveShouldSetResponderCapture={() => true}
                             onStartShouldSetResponder={() => true}
                             onMoveShouldSetResponder={() => true}
                             onResponderTerminationRequest={() => false}

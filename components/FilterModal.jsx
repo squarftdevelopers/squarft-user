@@ -72,22 +72,22 @@ function RangeSlider({ min, max, values, onChange, onLiveChange, onDragStart, on
             initialMinValue={values[0]}
             initialMaxValue={values[1]}
             width={width - 64}
-            trackHeight={4}
-            thumbSize={24}
+            trackHeight={14}
+            thumbSize={30}
             showThumbLines={false}
             selectedTrackColor="#4A43EC"
-            unselectedTrackStyle={{ backgroundColor: '#E5E7EB' }}
+            unselectedTrackStyle={{ backgroundColor: "#EEF1F7" }}
             thumbStyle={{
-                backgroundColor: '#4A43EC',
-                borderWidth: 3,
-                borderColor: '#fff',
-                shadowColor: '#4A43EC',
-                shadowOpacity: 0.4,
+                backgroundColor: "#FFFFFF",
+                borderWidth: 1.5,
+                borderColor: "#4A43EC",
+                shadowColor: "#4A43EC",
+                shadowOpacity: 0.18,
                 shadowRadius: 4,
-                elevation: 4,
+                elevation: 3,
             }}
             pressedThumbStyle={{
-                transform: [{ scale: 1.15 }],
+                transform: [{ scale: 1.1 }],
             }}
             onValuesChangeStart={() => onDragStart?.()}
             onValuesChange={(vals) => onLiveChange?.([vals[0], vals[1]])}
@@ -120,7 +120,7 @@ const AreaRangeSection = memo(function AreaRangeSection({ areaRange, onChange, o
     const areaLabel = `${liveArea[0]} - ${liveArea[1]}${liveArea[1] >= AREA_MAX ? '+' : ''}`;
 
     return (
-        <>
+        <View style={{ marginTop: 16 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <Text style={{ fontSize: 15, fontWeight: '600', color: '#111827' }}>Build-up Area in sq.ft.</Text>
                 <Text style={{ fontSize: 13, color: '#4A43EC', fontWeight: '500' }}>{areaLabel}</Text>
@@ -137,7 +137,7 @@ const AreaRangeSection = memo(function AreaRangeSection({ areaRange, onChange, o
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, marginBottom: 16 }}>
                 {['0', '1667', '3333', '5000+'].map((l) => <Text key={l} style={{ fontSize: 11, color: '#9CA3AF' }}>{l}</Text>)}
             </View>
-        </>
+        </View>
     );
 });
 
