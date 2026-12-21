@@ -53,3 +53,24 @@ test('Expo Router synthetic __root stack still allows a pending tap to open',asy
  mockNavigation={key:'root',index:0,routes:[{name:'__root',state:{index:0,routes:[{name:'(tabs)',state:{index:0,routes:[{name:'home'}]}}]}}]};
  await render(<Harness onOpen={onOpen}/>);await act(async()=>mockResponseListener(response));expect(onOpen).toHaveBeenCalledTimes(1);
 });
+
+test('campaign tap opens the selected screen once after login without forwarding extra params', async () => {
+  const data = {
+    campaignId: 'campaign-1',
+    app: 'user_app',
+    destination: { path: '/(screens)/project-detail', params: { id: 'project-1', extra: 'ignored' } },
+  };
+  const tap = { notification: { request: { identifier: 'campaign-tap', content: { data } } } };
+  Notifications.getLastNotificationResponseAsync.mockResolvedValue(tap);
+  const onOpen = jest.fn();
+  const view = await render(<Harness onOpen={onOpen} />);
+  expect(router.push).not.toHaveBeenCalled();
+  mockLoggedIn = true;
+  mockPathname = '/home';
+  mockNavigation = { key: 'root', index: 0, routes: [{ name: '(tabs)' }] };
+  await view.rerender(<Harness onOpen={onOpen} />);
+  await act(async () => mockResponseListener(tap));
+  expect(router.push).toHaveBeenCalledTimes(1);
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/(screens)/project-detail', params: { id: 'project-1' } });
+  expect(onOpen).not.toHaveBeenCalled();
+});
