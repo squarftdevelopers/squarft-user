@@ -18,6 +18,7 @@ import { router, usePathname } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import RangeSliderLib from "react-native-fast-range-slider";
+import BudgetRangePicker from "./BudgetRangePicker";
 import {
     closeFilter, setAddress, removeTag,
     togglePropertyType, toggleSubType, clearSubTypes,
@@ -58,16 +59,8 @@ const SUB_TYPES = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', '5+ BHK'];
 const SUB_TYPE_ELIGIBLE_PROPERTY_TYPES = ['Apartment', 'Rowhouse', 'Villa'];
 const POSSESSION = ['Ready to Move', 'Under Construction'];
 
-const BUDGET_MIN = 2000000;
-const BUDGET_MAX = 50000000;
 const AREA_MIN = 0;
 const AREA_MAX = 5000;
-
-function formatBudget(val) {
-    if (val >= 10000000) return `₹${(val / 10000000).toFixed(0)}Cr`;
-    if (val >= 100000) return `₹${(val / 100000).toFixed(0)}L`;
-    return `₹${val}`;
-}
 
 function RangeSlider({ min, max, values, onChange, onLiveChange, onDragStart, onDragEnd }) {
     const { width } = useWindowDimensions();
@@ -107,33 +100,13 @@ function RangeSlider({ min, max, values, onChange, onLiveChange, onDragStart, on
 }
 
 const BudgetRangeSection = memo(function BudgetRangeSection({ budgetRange, onChange, onDragStart, onDragEnd }) {
-    const [liveBudget, setLiveBudget] = useState(budgetRange);
-
-    useEffect(() => {
-        setLiveBudget(budgetRange);
-    }, [budgetRange]);
-
-    const budgetLabel = `${formatBudget(liveBudget[0])} - ${formatBudget(liveBudget[1])}${liveBudget[1] >= BUDGET_MAX ? '+' : ''}`;
-
     return (
-        <>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 6 }}>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: '#111827' }}>Budget Range</Text>
-                <Text style={{ fontSize: 13, color: '#4A43EC', fontWeight: '500' }}>{budgetLabel}</Text>
-            </View>
-            <RangeSlider
-                min={BUDGET_MIN}
-                max={BUDGET_MAX}
-                values={budgetRange}
-                onChange={onChange}
-                onLiveChange={setLiveBudget}
-                onDragStart={onDragStart}
-                onDragEnd={onDragEnd}
-            />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, marginBottom: 16 }}>
-                {['20L', '1Cr', '2Cr', '3Cr', '5Cr+'].map((l) => <Text key={l} style={{ fontSize: 11, color: '#9CA3AF' }}>{l}</Text>)}
-            </View>
-        </>
+        <BudgetRangePicker
+            values={budgetRange}
+            onChange={onChange}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+        />
     );
 });
 

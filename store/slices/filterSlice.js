@@ -11,7 +11,7 @@ const filterSlice = createSlice({
         tags: [],
         propertyTypes: [],       
         propertySubTypes: [],    
-        budgetRange: [2000000, 50000000], 
+        budgetRange: [2000000, 30000000],
         areaRange: [0, 5000],
         possessionStatus: [],    
         reraOnly: false,
@@ -61,7 +61,7 @@ const filterSlice = createSlice({
             state.tags = [];
             state.propertyTypes = [];
             state.propertySubTypes = [];
-            state.budgetRange = [2000000, 50000000];
+            state.budgetRange = [2000000, 30000000];
             state.areaRange = [0, 5000];
             state.possessionStatus = [];
             state.reraOnly = false;
@@ -72,7 +72,7 @@ const filterSlice = createSlice({
             state.searchQuery = '';
             state.tags = [];
             state.propertySubTypes = [];
-            state.budgetRange = [2000000, 50000000];
+            state.budgetRange = [2000000, 30000000];
             state.areaRange = [0, 5000];
             state.possessionStatus = [];
             state.reraOnly = false;
