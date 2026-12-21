@@ -1,12 +1,21 @@
+import { NativeTabs } from "expo-router/native-tabs";
 import { Tabs } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Animated, Platform, Text } from "react-native";
+import { Animated, DynamicColorIOS, Platform, Text } from "react-native";
 import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const TAB_COLOR = "#4A43EC";
 const MUTED_TAB_COLOR = "#94A3B8";
+
+const iosTabs = [
+    ["home", "Home", "house", "house.fill"],
+    ["myActivity", "Activity", "waveform.path.ecg", "waveform.path.ecg"],
+    ["visit", "Visit", "calendar", "calendar"],
+    ["myDeals", "Deals", "tag", "tag.fill"],
+    ["settings", "Profile", "person.crop.circle", "person.crop.circle.fill"],
+];
 
 const tabIcons = {
     home: ["home", "home-outline"],
@@ -79,9 +88,28 @@ function TabIcon({ name, focused }) {
 
 export default function TabsLayout() {
     const searchActive = useSelector((state) => state.app.searchActive);
+    if (Platform.OS === "ios") {
+        return (
+            <NativeTabs
+                hidden={searchActive}
+                tintColor={DynamicColorIOS({ light: TAB_COLOR, dark: "#D0CCFF" })}
+            >
+                {iosTabs.map(([name, label, icon, selected]) => (
+                    <NativeTabs.Trigger key={name} name={name}>
+                        <NativeTabs.Trigger.Label>{label}</NativeTabs.Trigger.Label>
+                        <NativeTabs.Trigger.Icon sf={{ default: icon, selected }} />
+                    </NativeTabs.Trigger>
+                ))}
+            </NativeTabs>
+        );
+    }
+
+    return <CustomTabs searchActive={searchActive} />;
+}
+
+function CustomTabs({ searchActive }) {
     const insets = useSafeAreaInsets();
     const androidBottomInset = Platform.OS === "android" ? Math.max(insets.bottom, 0) : 0;
-    const iosBottomPadding = Platform.OS === "ios" ? Math.max(insets.bottom - 8, 6) : 8;
 
     return (
         <Tabs
@@ -108,15 +136,9 @@ export default function TabsLayout() {
                     backgroundColor: "#fff",
                     paddingTop: 12,
                     paddingHorizontal: 15,
-                    paddingBottom: Platform.OS === "ios" ? iosBottomPadding : Math.max(androidBottomInset, 0),
-                    height: Platform.OS === "ios" ? 88 : 82 + androidBottomInset,
+                    paddingBottom: androidBottomInset,
+                    height: 82 + androidBottomInset,
                     ...Platform.select({
-                        ios: {
-                            shadowColor: "#000",
-                            shadowOffset: { width: 0, height: 2 },
-                            shadowOpacity: 0.25,
-                            shadowRadius: 4,
-                        },
                         android: {
                             elevation: 10,
                         },

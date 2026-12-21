@@ -1,3 +1,4 @@
+import withIosTabHeader from "../../components/withIosTabHeader";
 import { visitDisplayStatus, isVisitInHistory } from "../../services/visitStatus";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { View, Text, Pressable, ScrollView, Image, ActivityIndicator, StyleSheet, Alert, Linking, Platform, RefreshControl } from "react-native";
@@ -177,7 +178,7 @@ const buildGoogleMapsDirectionsUrl = ({ origin, destination }) => {
 const UPCOMING_VISIT_STATUSES = ["pending", "pending_confirmation", "confirmed"];
 const ALL_VISIT_STATUSES = ["pending", "pending_confirmation", "confirmed", "completed", "cancelled", "rescheduled"];
 
-export default function Visit() {
+function Visit() {
   const router = useRouter();
   const [detailVisit, setDetailVisit] = useState(null);
   const { tab, visitId: notificationVisitId } = useLocalSearchParams();
@@ -902,3 +903,5 @@ function EmptyState({ icon, title, message, children }) {
     </View>
   );
 }
+
+export default withIosTabHeader(Visit, "Book a site visit");

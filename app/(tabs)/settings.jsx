@@ -1,3 +1,4 @@
+import withIosTabHeader from "../../components/withIosTabHeader";
 import { pickUpload } from "../../utils/pickUpload";
 import {
     View, Text, TouchableOpacity,
@@ -84,7 +85,7 @@ function SettingsRow({ icon, iconBg, label, sublabel, sublabelColor, right, onPr
     );
 }
 
-export default function Settings() {
+function Settings() {
     const dispatch = useDispatch();
     const [loggingOut, setLoggingOut] = useState(false);
     const [deletingAccount, setDeletingAccount] = useState(false);
@@ -408,3 +409,5 @@ export default function Settings() {
         </View>
     );
 }
+
+export default withIosTabHeader(Settings, "Profile", { profile: true });

@@ -1,3 +1,4 @@
+import withIosTabHeader from "../../components/withIosTabHeader";
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, Pressable, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -14,7 +15,7 @@ import { fetchSeenProjects, selectSeenProjects } from "../../store/slices/projec
 import { fetchRecentProjects, selectRecentProjectsCount } from "../../store/slices/recentProjectsSlice";
 import { useRefetchOnForeground } from "../../hooks/useRefetchOnForeground";
 
-export default function Favourite() {
+function Favourite() {
   const dispatch = useDispatch();
   const navigation = useNavigation();
   const [activeTab, setActiveTab] = useState("SAVED");
@@ -117,3 +118,5 @@ export default function Favourite() {
     </View>
   );
 }
+
+export default withIosTabHeader(Favourite, "My Activity");
