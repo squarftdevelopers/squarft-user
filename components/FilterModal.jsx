@@ -11,6 +11,7 @@ import {
     View, Text, TextInput, TouchableOpacity,
     useWindowDimensions,
     ActivityIndicator,
+    FlatList,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +27,7 @@ import {
     togglePossession, clearFilters, setFilterLocation,
 } from "../store/slices/filterSlice";
 import { GeocodingService } from "../services/geocoding";
+import * as Location from "expo-location";
 
 const GOOGLE_MAPS_API_KEY =
     Constants.expoConfig?.extra?.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
@@ -181,6 +183,11 @@ export default function FilterModal() {
     const { isOpen, address, locationCoordinates, tags, propertyTypes, propertySubTypes, budgetRange, areaRange, possessionStatus } = useSelector((state) => state.filter);
     const [localAddress, setLocalAddress] = useState(address);
     const [geocoding, setGeocoding] = useState(false);
+    const [suggestions, setSuggestions] = useState([]);
+    const [searchingLocations, setSearchingLocations] = useState(false);
+    const [selectedLocation, setSelectedLocation] = useState(locationCoordinates);
+    const [selectedLocationAddress, setSelectedLocationAddress] = useState(address);
+    const selectingSuggestion = useRef(false);
     const subTypeEnabled = propertyTypes.some((t) => SUB_TYPE_ELIGIBLE_PROPERTY_TYPES.includes(t));
     const plotOnly = propertyTypes.length === 1 && propertyTypes[0] === 'Plot';
     useEffect(() => {
@@ -195,6 +202,71 @@ export default function FilterModal() {
             dispatch(clearSubTypes());
         }
     }, [dispatch, propertySubTypes.length, subTypeEnabled]);
+
+    useEffect(() => {
+        const query = localAddress.trim();
+        if (query.length < 2) {
+            return undefined;
+        }
+        if (selectingSuggestion.current) {
+            selectingSuggestion.current = false;
+            return undefined;
+        }
+
+        const timer = setTimeout(async () => {
+            if (!GOOGLE_MAPS_API_KEY) return;
+            try {
+                setSearchingLocations(true);
+                const response = await fetch(
+                    `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&components=country:in&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`,
+                );
+                const result = await response.json();
+                setSuggestions(result.status === "OK" ? result.predictions || [] : []);
+            } catch {
+                setSuggestions([]);
+            } finally {
+                setSearchingLocations(false);
+            }
+        }, 350);
+
+        return () => clearTimeout(timer);
+    }, [localAddress]);
+
+    const selectSearchResult = async (suggestion) => {
+        selectingSuggestion.current = true;
+        setSuggestions([]);
+        setLocalAddress(suggestion.description);
+
+        let formattedAddress = suggestion.description;
+        let coordinates = null;
+        try {
+            setSearchingLocations(true);
+            if (GOOGLE_MAPS_API_KEY && suggestion.place_id) {
+                const response = await fetch(
+                    `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(suggestion.place_id)}&fields=geometry,formatted_address&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`,
+                );
+                const result = await response.json();
+                const location = result.result?.geometry?.location;
+                formattedAddress = result.result?.formatted_address || suggestion.description;
+                if (location) coordinates = { latitude: location.lat, longitude: location.lng };
+            }
+
+            if (!coordinates) {
+                const results = await Location.geocodeAsync(suggestion.description);
+                if (results?.[0]) coordinates = { latitude: results[0].latitude, longitude: results[0].longitude };
+            }
+
+            if (coordinates) {
+                setLocalAddress(formattedAddress);
+                setSelectedLocation(coordinates);
+                setSelectedLocationAddress(formattedAddress);
+            }
+        } catch (error) {
+            console.log("Location search failed:", error);
+        } finally {
+            setSearchingLocations(false);
+        }
+    };
     const sheetProgress = useRef(new Animated.Value(1)).current;
     const backdropOpacity = useRef(new Animated.Value(0)).current;
 
@@ -224,7 +296,9 @@ export default function FilterModal() {
             return;
         }
         setLocalAddress(address);
-    }, [address, backdropOpacity, isOpen, sheetProgress]);
+        setSelectedLocation(locationCoordinates);
+        setSelectedLocationAddress(address);
+    }, [address, backdropOpacity, isOpen, locationCoordinates, sheetProgress]);
 
     return (
         <Modal
@@ -263,21 +337,57 @@ export default function FilterModal() {
                     >
 
                         {/* Address */}
-                        <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 5, marginBottom: 12 }}>
-                            <TextInput value={localAddress} onChangeText={setLocalAddress} placeholder="Address & Landmark" placeholderTextColor="#9CA3AF" style={{ flex: 1, fontSize: 14, color: '#111827' }} />
-                            <TouchableOpacity
-                                onPress={() => {
-                                    dispatch(setAddress(localAddress));
-                                    dispatch(closeFilter());
-                                    router.push('/(screens)/location-picker');
-                                }}
-                                accessibilityRole="button"
-                                accessibilityLabel="Choose location on map"
-                                hitSlop={10}
-                                style={{ padding: 6 }}
-                            >
-                                <MaterialCommunityIcons name="map-marker-radius-outline" size={22} color="#4A43EC" />
-                            </TouchableOpacity>
+                        <View style={{ marginBottom: 12, zIndex: 20 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 5 }}>
+                                <TextInput
+                                    value={localAddress}
+                                    onChangeText={(text) => {
+                                        setLocalAddress(text);
+                                        setSelectedLocation(null);
+                                        setSelectedLocationAddress("");
+                                        if (text.trim().length < 2) {
+                                            setSuggestions([]);
+                                            setSearchingLocations(false);
+                                        }
+                                    }}
+                                    placeholder="Address & Landmark"
+                                    placeholderTextColor="#9CA3AF"
+                                    style={{ flex: 1, fontSize: 14, color: '#111827' }}
+                                />
+                                {searchingLocations && <ActivityIndicator size="small" color="#4A43EC" style={{ marginRight: 4 }} />}
+                                <TouchableOpacity
+                                    onPress={() => {
+                                        dispatch(setAddress(localAddress));
+                                        dispatch(closeFilter());
+                                        router.push('/(screens)/location-picker');
+                                    }}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Choose location on map"
+                                    hitSlop={10}
+                                    style={{ padding: 6 }}
+                                >
+                                    <MaterialCommunityIcons name="map-marker-radius-outline" size={22} color="#4A43EC" />
+                                </TouchableOpacity>
+                            </View>
+                            {suggestions.length > 0 && (
+                                <View style={{ marginTop: 6, maxHeight: 220, borderRadius: 10, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#fff', overflow: 'hidden', elevation: 4 }}>
+                                    <FlatList
+                                        keyboardShouldPersistTaps="handled"
+                                        nestedScrollEnabled
+                                        data={suggestions}
+                                        keyExtractor={(item) => item.place_id}
+                                        renderItem={({ item }) => (
+                                            <TouchableOpacity
+                                                onPress={() => selectSearchResult(item)}
+                                                style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}
+                                            >
+                                                <MaterialCommunityIcons name="map-marker-outline" size={19} color="#4A43EC" />
+                                                <Text numberOfLines={2} style={{ flex: 1, marginLeft: 8, color: '#374151', fontSize: 13 }}>{item.description}</Text>
+                                            </TouchableOpacity>
+                                        )}
+                                    />
+                                </View>
+                            )}
                         </View>
 
                         {tags.length > 0 && (
@@ -357,13 +467,11 @@ export default function FilterModal() {
                         <TouchableOpacity
                             disabled={geocoding}
                             onPress={async () => {
-                                let selectedCoordinates = locationCoordinates;
-                                const addressChanged = localAddress !== address;
+                                let selectedCoordinates =
+                                    selectedLocationAddress === localAddress ? selectedLocation : null;
                                 
                                 // If address is entered but no coordinates, try to geocode.
-                                // If the text changed after choosing from the map, geocode the new text
-                                // instead of keeping stale map coordinates.
-                                if (localAddress && (!selectedCoordinates || addressChanged)) {
+                                if (localAddress && !selectedCoordinates) {
                                     setGeocoding(true);
                                     try {
                                         const geocodingService = getGeocodingService();
