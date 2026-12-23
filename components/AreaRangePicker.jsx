@@ -60,7 +60,10 @@ export default function AreaRangePicker({
                 <View style={styles.track} />
                 <View style={[styles.selectedTrack, { left: minPosition, width: Math.max(0, maxPosition - minPosition) }]} />
                 {unitValues.map((value, index) => (
-                    <View key={value} style={[styles.tick, { left: trackInset + index * stepWidth - 1 }]} />
+                    <View key={value} style={[styles.tick, {
+                        left: trackInset + index * stepWidth - 1,
+                        backgroundColor: index >= indices[0] && index <= indices[1] ? "#FFFFFF" : "#C5CDDA",
+                    }]} />
                 ))}
                 {[indices[0], indices[1]].map((index, thumb) => (
                     <View
@@ -106,15 +109,15 @@ export default function AreaRangePicker({
 }
 
 const styles = StyleSheet.create({
-    container: { width: "100%", marginBottom: 10 },
+    container: { width: "100%", marginBottom: 18 },
     trackArea: { position: "relative", width: "100%", height: 58 },
-    track: { position: "absolute", left: 22, right: 22, top: 18, height: 14, borderRadius: 7, backgroundColor: "#E9EDF4" },
+    track: { position: "absolute", left: 22, right: 22, top: 18, height: 14, borderRadius: 7, backgroundColor: "#EEF1F7" },
     selectedTrack: { position: "absolute", top: 18, height: 14, borderRadius: 7, backgroundColor: "#4A43EC" },
-    tick: { position: "absolute", top: 23, width: 2, height: 4, backgroundColor: "#C5CDDA" },
-    thumb: { position: "absolute", top: 3, width: 44, height: 44, marginLeft: -22, alignItems: "center", justifyContent: "center" },
+    tick: { position: "absolute", top: 48, width: 2, height: 8, borderRadius: 1, backgroundColor: "#C5CDDA" },
+    thumb: { position: "absolute", top: 3, zIndex: 2, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     thumbCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#4A43EC", alignItems: "center", justifyContent: "center" },
     thumbMark: { flexDirection: "row", gap: 3 },
     thumbMarkBar: { width: 1.5, height: 10, borderRadius: 1, backgroundColor: "#4A43EC" },
-    scaleLabels: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 8 },
-    scaleLabel: { color: "#9CA3AF", fontSize: 11 },
+    scaleLabels: { position: "relative", height: 22, marginTop: 5, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 8 },
+    scaleLabel: { color: "#929CAE", fontSize: 10, fontWeight: "600" },
 });
