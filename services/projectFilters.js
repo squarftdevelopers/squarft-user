@@ -6,6 +6,22 @@ export const AREA_MIN = 0;
 export const AREA_MAX = 5000;
 export const LOCATION_RADIUS_KM = 5;
 
+const AREA_UNIT_TO_SQFT = {
+  'Square Feet (Sq. ft)': 1,
+  'Square Meter (Sq. m)': 10.7639,
+  'Square Yard (Sq. yd)': 9,
+  'Square Kilometer (Sq. km)': 10763910.4167,
+  'Square Mile': 27878400,
+  'Acre': 43560,
+  'Hectare': 107639.104,
+  'Bigha': 27000,
+  'Biswa': 1350,
+  'Ghunta': 1089,
+  'Cent': 435.6,
+  'Kanal': 5445,
+  'Marla': 272.25,
+};
+
 export const normalizeFilterText = (value) => String(value ?? '').toLowerCase().trim();
 
 export const calculateDistanceKm = (lat1, lon1, lat2, lon2) => {
@@ -441,8 +457,9 @@ export const applyProjectFilters = (projects = [], filter = {}, options = {}) =>
 
     const projectArea = getProjectArea(project);
     const area = filter.areaRange || [AREA_MIN, AREA_MAX];
+    const areaUnitMax = 5000 * (AREA_UNIT_TO_SQFT[filter.areaUnit] || 1);
     const areaLowerActive = area[0] > AREA_MIN;
-    const areaUpperActive = area[1] < AREA_MAX;
+    const areaUpperActive = area[1] < areaUnitMax;
     if ((areaLowerActive || areaUpperActive) && !projectArea) return false;
     if (areaLowerActive && projectArea < area[0]) return false;
     if (areaUpperActive && projectArea > area[1]) return false;
@@ -468,5 +485,8 @@ export const hasActiveProjectFilters = (filter = {}) => Boolean(
   || (filter.possessionStatus || []).length
   || filter.reraOnly
   || (filter.budgetRange && (filter.budgetRange[0] > BUDGET_MIN || filter.budgetRange[1] < BUDGET_MAX))
-  || (filter.areaRange && (filter.areaRange[0] > AREA_MIN || filter.areaRange[1] < AREA_MAX))
+  || (filter.areaRange && (() => {
+      const areaUnitMax = 5000 * (AREA_UNIT_TO_SQFT[filter.areaUnit] || 1);
+      return filter.areaRange[0] > AREA_MIN || filter.areaRange[1] < areaUnitMax;
+  })())
 );

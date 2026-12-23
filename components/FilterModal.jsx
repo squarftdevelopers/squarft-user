@@ -9,7 +9,6 @@ import {
     ScrollView,
     StyleSheet,
     View, Text, TextInput, TouchableOpacity,
-    useWindowDimensions,
     ActivityIndicator,
     FlatList,
 } from "react-native";
@@ -18,8 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
-import RangeSliderLib from "react-native-fast-range-slider";
 import BudgetRangePicker from "./BudgetRangePicker";
+import AreaRangePicker from "./AreaRangePicker";
 import {
     closeFilter, setAddress, removeTag,
     togglePropertyType, toggleSubType, clearSubTypes,
@@ -98,43 +97,6 @@ const AREA_UNIT_TO_SQFT = {
 
 const AREA_PRESETS = [100, 200, 300, 500, 1000, 2000];
 
-function RangeSlider({ min, max, values, onChange, onLiveChange, onDragStart, onDragEnd }) {
-    const { width } = useWindowDimensions();
-    return (
-        <RangeSliderLib
-            key={`${values[0]}-${values[1]}`}
-            min={min}
-            max={max}
-            initialMinValue={values[0]}
-            initialMaxValue={values[1]}
-            width={width - 64}
-            trackHeight={14}
-            thumbSize={30}
-            showThumbLines={false}
-            selectedTrackColor="#4A43EC"
-            unselectedTrackStyle={{ backgroundColor: "#EEF1F7" }}
-            thumbStyle={{
-                backgroundColor: "#FFFFFF",
-                borderWidth: 1.5,
-                borderColor: "#4A43EC",
-                shadowColor: "#4A43EC",
-                shadowOpacity: 0.18,
-                shadowRadius: 4,
-                elevation: 3,
-            }}
-            pressedThumbStyle={{
-                transform: [{ scale: 1.1 }],
-            }}
-            onValuesChangeStart={() => onDragStart?.()}
-            onValuesChange={(vals) => onLiveChange?.([vals[0], vals[1]])}
-            onValuesChangeFinish={(vals) => {
-                onChange([vals[0], vals[1]]);
-                onDragEnd?.();
-            }}
-        />
-    );
-}
-
 const BudgetRangeSection = memo(function BudgetRangeSection({ budgetRange, onChange, onDragStart, onDragEnd }) {
     return (
         <BudgetRangePicker
@@ -151,12 +113,12 @@ const AreaRangeSection = memo(function AreaRangeSection({ areaRange, areaUnit, o
     const [showUnitPicker, setShowUnitPicker] = useState(false);
     const factor = AREA_UNIT_TO_SQFT[areaUnit] || 1;
     const [customMin, setCustomMin] = useState(areaRange[0] ? String(Math.round(areaRange[0] / factor)) : "");
-    const [customMax, setCustomMax] = useState(areaRange[1] < AREA_MAX ? String(Math.round(areaRange[1] / factor)) : "");
+    const [customMax, setCustomMax] = useState(areaRange[1] < 5000 * factor ? String(Math.round(areaRange[1] / factor)) : "");
 
     useEffect(() => {
         setLiveArea(areaRange);
         setCustomMin(areaRange[0] ? String(Math.round(areaRange[0] / factor)) : "");
-        setCustomMax(areaRange[1] < AREA_MAX ? String(Math.round(areaRange[1] / factor)) : "");
+        setCustomMax(areaRange[1] < 5000 * factor ? String(Math.round(areaRange[1] / factor)) : "");
     }, [areaRange, factor]);
 
     const areaLabel = `${liveArea[0]} - ${liveArea[1]}${liveArea[1] >= AREA_MAX ? '+' : ''}`;
@@ -167,18 +129,14 @@ const AreaRangeSection = memo(function AreaRangeSection({ areaRange, areaUnit, o
                 <Text style={{ fontSize: 15, fontWeight: '600', color: '#111827' }}>Build-up Area in sq.ft.</Text>
                 <Text style={{ fontSize: 13, color: '#4A43EC', fontWeight: '500' }}>{areaLabel}</Text>
             </View>
-            <RangeSlider
-                min={AREA_MIN}
-                max={AREA_MAX}
+            <AreaRangePicker
                 values={areaRange}
+                unit={areaUnit}
+                factor={factor}
                 onChange={onChange}
-                onLiveChange={setLiveArea}
                 onDragStart={onDragStart}
                 onDragEnd={onDragEnd}
             />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, marginBottom: 16 }}>
-                {['100', '200', '300', '500', '1000', '2000', '5000+'].map((l) => <Text key={l} style={{ fontSize: 10, color: '#9CA3AF' }}>{l}</Text>)}
-            </View>
             <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 12, color: '#6B7280', marginBottom: 5 }}>Minimum</Text>
@@ -537,7 +495,10 @@ export default function FilterModal() {
                         {!plotOnly && <AreaRangeSection
                             areaRange={areaRange}
                             areaUnit={areaUnit}
-                            onUnitChange={(unit) => dispatch(setAreaUnit(unit))}
+                            onUnitChange={(unit) => {
+                                dispatch(setAreaUnit(unit));
+                                dispatch(setAreaRange([0, 5000 * (AREA_UNIT_TO_SQFT[unit] || 1)]));
+                            }}
                             onChange={(v) => dispatch(setAreaRange(v))}
                             onDragStart={handleSliderDragStart}
                             onDragEnd={handleSliderDragEnd}
