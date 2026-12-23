@@ -13,6 +13,7 @@ import { logoutThunk, fetchProfileThunk, updateProfilePictureThunk } from "../..
 import { profileApi } from "../../services/profileApi";
 import { getProfileDisplay } from "../../services/profileDisplay";
 import { AI_BASE_URL } from "../../services/config";
+import SuccessNotice from "../../components/SuccessNotice";
 import { ProfileSkeleton } from "../../components/SkeletonLoader";
 import UserAvatar from "../../components/UserAvatar";
 
@@ -90,6 +91,7 @@ function Settings() {
     const [loggingOut, setLoggingOut] = useState(false);
     const [deletingAccount, setDeletingAccount] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [successMessage, setSuccessMessage] = useState("");
 
     const { profile, user, profileLoading, profileError, isLoggedIn, token, profilePictureLoading } = useSelector((state) => state.auth);
 
@@ -196,7 +198,7 @@ function Settings() {
                 uri: picture.uri, name: 'profile-picture.jpg', type: 'image/jpeg',
             })).unwrap();
 
-            Alert.alert("Profile updated", "Your profile photo has been updated.");
+            setSuccessMessage("Profile photo updated");
         } catch (error) {
             Alert.alert("Upload failed", (typeof error === "string" ? error : error?.message) || "Please try again.");
         }
@@ -231,6 +233,7 @@ function Settings() {
     return (
 
         <View style={{ flex: 1, backgroundColor: '#F3F4F6' }}>
+            <SuccessNotice message={successMessage} onHide={() => setSuccessMessage("")} />
             <View
                 style={{
                     height: 1,

@@ -5,6 +5,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { router } from "expo-router";
 import { fetchProfileThunk } from "../../store/slices/authSlice";
 import { profileApi } from "../../services/profileApi";
+import SuccessNotice from "../../components/SuccessNotice";
 
 export default function ChangePhoneNumber() {
     const dispatch = useDispatch();
@@ -13,6 +14,7 @@ export default function ChangePhoneNumber() {
     
     const [newPhone, setNewPhone] = useState("");
     const [loading, setLoading] = useState(false);
+    const [successMessage, setSuccessMessage] = useState("");
 
     const handleCompleteChange = async () => {
         if (!newPhone.trim()) {
@@ -37,16 +39,8 @@ export default function ChangePhoneNumber() {
             // Refresh profile data
             await dispatch(fetchProfileThunk()).unwrap();
             
-            Alert.alert(
-                'Success',
-                'Phone number updated successfully',
-                [
-                    {
-                        text: 'OK',
-                        onPress: () => router.push('/(tabs)/settings')
-                    }
-                ]
-            );
+            setSuccessMessage('Phone number updated successfully');
+            setTimeout(() => router.push('/(tabs)/settings'), 1400);
         } catch (error) {
             Alert.alert('Error', error.message || 'Failed to update phone number');
         } finally {
@@ -56,6 +50,7 @@ export default function ChangePhoneNumber() {
 
     return (
         <View className="flex-1 bg-white">
+            <SuccessNotice message={successMessage} onHide={() => setSuccessMessage("")} />
             {/* Header */}
             <View className="pt-14 pb-4 px-5 bg-white border-b border-gray-100">
                 <View className="flex-row items-center">

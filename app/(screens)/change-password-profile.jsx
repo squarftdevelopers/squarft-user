@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { profileApi } from "../../services/profileApi";
+import SuccessNotice from "../../components/SuccessNotice";
 
 export default function ChangePasswordProfile() {
     const { token } = useSelector((state) => state.auth);
@@ -13,6 +14,7 @@ export default function ChangePasswordProfile() {
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showCurrent, setShowCurrent] = useState(false);
     const [showNew, setShowNew] = useState(false);
+    const [successMessage, setSuccessMessage] = useState("");
     const [showConfirm, setShowConfirm] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -39,16 +41,8 @@ export default function ChangePasswordProfile() {
         try {
             await profileApi.changePassword(token, currentPassword, newPassword);
             
-            Alert.alert(
-                "Success",
-                "Your password has been changed successfully",
-                [
-                    {
-                        text: "OK",
-                        onPress: () => router.back()
-                    }
-                ]
-            );
+            setSuccessMessage("Password changed successfully");
+            setTimeout(() => router.back(), 1400);
         } catch (err) {
             setError(err.message || "Failed to change password");
         } finally {
@@ -58,6 +52,7 @@ export default function ChangePasswordProfile() {
 
     return (
         <KeyboardAvoidingView className="flex-1 bg-white" behavior={Platform.OS === "ios" ? "padding" : "height"}>
+            <SuccessNotice message={successMessage} onHide={() => setSuccessMessage("")} />
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                 <View className="flex-1">
                     <StatusBar style="dark" />

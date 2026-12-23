@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { supportApi } from "../../services/supportApi";
+import SuccessNotice from "../../components/SuccessNotice";
 
 const CATEGORIES = [
   "Account / Login",
@@ -23,6 +24,7 @@ export default function ContactUsScreen() {
   const [subject, setSubject] = useState("");
   const [referenceId, setReferenceId] = useState("");
   const [message, setMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleOpenEmail = () => {
@@ -57,20 +59,10 @@ export default function ContactUsScreen() {
       });
 
       const ticketCode = res?.data?.ticketCode || res?.data?.ticket_code || 'Recorded';
-      Alert.alert(
-        "Support Ticket Created",
-        `Your request under category "${selectedCategory}" has been logged successfully.\n\nTicket Code: ${ticketCode}\n\nOur support team will review and respond within 24 hours.`,
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              setSubject("");
-              setReferenceId("");
-              setMessage("");
-            }
-          }
-        ]
-      );
+      setSuccessMessage(`Support ticket created · ${ticketCode}`);
+      setSubject("");
+      setReferenceId("");
+      setMessage("");
     } catch (error) {
       Alert.alert(
         "Submission Failed",
@@ -83,6 +75,7 @@ export default function ContactUsScreen() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-[#F9FAFB]">
+      <SuccessNotice message={successMessage} onHide={() => setSuccessMessage("")} />
       {/* Top Header */}
       <View className="flex-row items-center justify-between px-5 py-4 bg-white border-b border-gray-100">
         <Pressable
