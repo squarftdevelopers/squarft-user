@@ -7,7 +7,7 @@ import { setOtpDigit, clearOtp, setLoggedIn, clearError, clearAuthInputs , verif
 import { addNotification } from "../../store/slices/notificationSlice";
 import { NOTIFICATION_EVENTS } from "../../constants/notificationTypes";
 
-const logo = require("../../assets/icons/app-icon.png");
+const logo = require("../../assets/icons/app-icon-internal.png");
 
 export default function OtpVerification() {
     const dispatch = useDispatch();

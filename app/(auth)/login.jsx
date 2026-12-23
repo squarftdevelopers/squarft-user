@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { clearError, clearAuthInputs , startLoginThunk } from "../../store/slices/authSlice";
-const logo = require("../../assets/icons/app-icon.png");
+const logo = require("../../assets/icons/app-icon-internal.png");
 
 const COUNTRY_CODE = "+91";
 

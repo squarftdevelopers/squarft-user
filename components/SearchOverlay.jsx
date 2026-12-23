@@ -276,7 +276,7 @@ function HistoryPanel({ onSelect, searchHistory, trendingSearches, trendingLocat
             <View style={{ alignItems: 'center', marginTop: 48, marginBottom: 20, gap: 6 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Image
-        source={require('../assets/icons/app-icon.png')}
+        source={require('../assets/icons/app-icon-internal.png')}
         style={{ width: 56, height: 56, borderRadius: 12 }}
         resizeMode="contain"
       />

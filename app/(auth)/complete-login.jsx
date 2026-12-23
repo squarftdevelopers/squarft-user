@@ -7,7 +7,7 @@ import { setFullName, setOtpFlow, clearError, setBranch, sendOtpThunk } from "..
 
 import { authApi } from "../../services/authApi";
 
-const logo = require("../../assets/icons/app-icon.png");
+const logo = require("../../assets/icons/app-icon-internal.png");
 
 export default function CompleteLogin() {
     const dispatch = useDispatch();

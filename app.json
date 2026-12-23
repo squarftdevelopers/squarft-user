@@ -22,6 +22,7 @@
     "android": {
       "googleServicesFile": "./app/google-services.json",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/icons/adaptive-icon.png",
         "backgroundColor": "#E6F4FE"
       },
       "predictiveBackGestureEnabled": false,
@@ -57,12 +58,13 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icons/icon.png",
+          "image": "./assets/icons/splash-icon.png",
           "resizeMode": "contain",
           "imageWidth": 200,
-          "backgroundColor": "#4848ff",
+          "backgroundColor": "#FFFFFF",
           "dark": {
-            "backgroundColor": "#4848ff"
+            "image": "./assets/icons/splash-icon-dark.png",
+            "backgroundColor": "#000000"
           }
         }
       ],
