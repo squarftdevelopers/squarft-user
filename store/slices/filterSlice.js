@@ -13,6 +13,7 @@ const filterSlice = createSlice({
         propertySubTypes: [],    
         budgetRange: [2000000, 30000000],
         areaRange: [0, 5000],
+        areaUnit: 'Square Feet (Sq. ft)',
         possessionStatus: [],    
         reraOnly: false,
     },
@@ -47,6 +48,7 @@ const filterSlice = createSlice({
         },
         setBudgetRange: (state, action) => { state.budgetRange = action.payload; },
         setAreaRange: (state, action) => { state.areaRange = action.payload; },
+        setAreaUnit: (state, action) => { state.areaUnit = action.payload; },
         togglePossession: (state, action) => {
             const val = action.payload;
             state.possessionStatus = state.possessionStatus.includes(val)
@@ -63,6 +65,7 @@ const filterSlice = createSlice({
             state.propertySubTypes = [];
             state.budgetRange = [2000000, 30000000];
             state.areaRange = [0, 5000];
+            state.areaUnit = 'Square Feet (Sq. ft)';
             state.possessionStatus = [];
             state.reraOnly = false;
         },
@@ -74,6 +77,7 @@ const filterSlice = createSlice({
             state.propertySubTypes = [];
             state.budgetRange = [2000000, 30000000];
             state.areaRange = [0, 5000];
+            state.areaUnit = 'Square Feet (Sq. ft)';
             state.possessionStatus = [];
             state.reraOnly = false;
         },
@@ -86,6 +90,6 @@ export const {
     openFilter, closeFilter, openBudgetFilter, closeBudgetFilter,
     setAddress, setFilterLocation, setSearchQuery, removeTag,
     togglePropertyType, toggleSubType, setBudgetRange,
-    setAreaRange, togglePossession, toggleReraOnly, clearFilters, clearNonTypeFilters, clearPropertyTypes, clearSubTypes,
+    setAreaRange, setAreaUnit, togglePossession, toggleReraOnly, clearFilters, clearNonTypeFilters, clearPropertyTypes, clearSubTypes,
 } = filterSlice.actions;
 export default filterSlice.reducer;

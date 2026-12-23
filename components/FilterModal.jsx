@@ -23,7 +23,7 @@ import BudgetRangePicker from "./BudgetRangePicker";
 import {
     closeFilter, setAddress, removeTag,
     togglePropertyType, toggleSubType, clearSubTypes,
-    setBudgetRange, setAreaRange,
+    setBudgetRange, setAreaRange, setAreaUnit,
     togglePossession, clearFilters, setFilterLocation,
 } from "../store/slices/filterSlice";
 import { GeocodingService } from "../services/geocoding";
@@ -63,6 +63,40 @@ const POSSESSION = ['Ready to Move', 'Under Construction'];
 
 const AREA_MIN = 0;
 const AREA_MAX = 5000;
+
+const AREA_UNITS = [
+    "Square Feet (Sq. ft)",
+    "Square Meter (Sq. m)",
+    "Square Yard (Sq. yd)",
+    "Square Kilometer (Sq. km)",
+    "Square Mile",
+    "Acre",
+    "Hectare",
+    "Bigha",
+    "Biswa",
+    "Ghunta",
+    "Cent",
+    "Kanal",
+    "Marla",
+];
+
+const AREA_UNIT_TO_SQFT = {
+    "Square Feet (Sq. ft)": 1,
+    "Square Meter (Sq. m)": 10.7639,
+    "Square Yard (Sq. yd)": 9,
+    "Square Kilometer (Sq. km)": 10763910.4167,
+    "Square Mile": 27878400,
+    "Acre": 43560,
+    "Hectare": 107639.104,
+    "Bigha": 27000,
+    "Biswa": 1350,
+    "Ghunta": 1089,
+    "Cent": 435.6,
+    "Kanal": 5445,
+    "Marla": 272.25,
+};
+
+const AREA_PRESETS = [100, 200, 300, 500, 1000, 2000];
 
 function RangeSlider({ min, max, values, onChange, onLiveChange, onDragStart, onDragEnd }) {
     const { width } = useWindowDimensions();
@@ -112,12 +146,18 @@ const BudgetRangeSection = memo(function BudgetRangeSection({ budgetRange, onCha
     );
 });
 
-const AreaRangeSection = memo(function AreaRangeSection({ areaRange, onChange, onDragStart, onDragEnd }) {
+const AreaRangeSection = memo(function AreaRangeSection({ areaRange, areaUnit, onUnitChange, onChange, onDragStart, onDragEnd }) {
     const [liveArea, setLiveArea] = useState(areaRange);
+    const [showUnitPicker, setShowUnitPicker] = useState(false);
+    const factor = AREA_UNIT_TO_SQFT[areaUnit] || 1;
+    const [customMin, setCustomMin] = useState(areaRange[0] ? String(Math.round(areaRange[0] / factor)) : "");
+    const [customMax, setCustomMax] = useState(areaRange[1] < AREA_MAX ? String(Math.round(areaRange[1] / factor)) : "");
 
     useEffect(() => {
         setLiveArea(areaRange);
-    }, [areaRange]);
+        setCustomMin(areaRange[0] ? String(Math.round(areaRange[0] / factor)) : "");
+        setCustomMax(areaRange[1] < AREA_MAX ? String(Math.round(areaRange[1] / factor)) : "");
+    }, [areaRange, factor]);
 
     const areaLabel = `${liveArea[0]} - ${liveArea[1]}${liveArea[1] >= AREA_MAX ? '+' : ''}`;
 
@@ -137,8 +177,68 @@ const AreaRangeSection = memo(function AreaRangeSection({ areaRange, onChange, o
                 onDragEnd={onDragEnd}
             />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, marginBottom: 16 }}>
-                {['0', '1667', '3333', '5000+'].map((l) => <Text key={l} style={{ fontSize: 11, color: '#9CA3AF' }}>{l}</Text>)}
+                {['100', '200', '300', '500', '1000', '2000', '5000+'].map((l) => <Text key={l} style={{ fontSize: 10, color: '#9CA3AF' }}>{l}</Text>)}
             </View>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12, color: '#6B7280', marginBottom: 5 }}>Minimum</Text>
+                    <TextInput
+                        value={customMin}
+                        onChangeText={(value) => {
+                            setCustomMin(value);
+                            const number = Number(value);
+                            if (Number.isFinite(number) && number >= 0) {
+                                const nextMin = number * factor;
+                                onChange([Math.min(nextMin, liveArea[1]), liveArea[1]]);
+                            }
+                        }}
+                        keyboardType="numeric"
+                        placeholder="From"
+                        style={{ borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, paddingHorizontal: 10, height: 42, fontSize: 13 }}
+                    />
+                </View>
+                <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12, color: '#6B7280', marginBottom: 5 }}>Maximum</Text>
+                    <TextInput
+                        value={customMax}
+                        onChangeText={(value) => {
+                            setCustomMax(value);
+                            const number = Number(value);
+                            if (Number.isFinite(number) && number >= 0) {
+                                const nextMax = number ? number * factor : AREA_MAX;
+                                onChange([liveArea[0], Math.max(nextMax, liveArea[0])]);
+                            }
+                        }}
+                        keyboardType="numeric"
+                        placeholder="To"
+                        style={{ borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, paddingHorizontal: 10, height: 42, fontSize: 13 }}
+                    />
+                </View>
+            </View>
+            <Text style={{ fontSize: 12, color: '#6B7280', marginBottom: 5 }}>Area unit</Text>
+            <TouchableOpacity onPress={() => setShowUnitPicker(true)} style={{ height: 42, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, color: '#111827' }}>{areaUnit}</Text>
+                <Ionicons name="chevron-down" size={16} color="#6B7280" />
+            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12 }}>
+                {AREA_PRESETS.map((preset) => (
+                    <Pressable key={preset} onPress={() => onChange([preset * factor, (preset * 2) * factor])} style={{ borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 18, paddingHorizontal: 10, paddingVertical: 6, marginRight: 6, marginBottom: 6 }}>
+                        <Text style={{ fontSize: 11, color: '#374151' }}>{preset} - {preset * 2}</Text>
+                    </Pressable>
+                ))}
+            </View>
+            <Modal visible={showUnitPicker} transparent animationType="fade" onRequestClose={() => setShowUnitPicker(false)}>
+                <Pressable onPress={() => setShowUnitPicker(false)} style={{ flex: 1, backgroundColor: 'rgba(15,23,42,.45)', justifyContent: 'center', alignItems: 'center' }}>
+                    <Pressable onPress={() => {}} style={{ width: '85%', maxHeight: '70%', backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden' }}>
+                        <Text style={{ textAlign: 'center', fontSize: 16, fontWeight: '700', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>Select Unit</Text>
+                        <ScrollView>{AREA_UNITS.map((unit) => (
+                            <TouchableOpacity key={unit} onPress={() => { onUnitChange(unit); setShowUnitPicker(false); }} style={{ paddingHorizontal: 16, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
+                                <Text style={{ color: unit === areaUnit ? '#4A43EC' : '#374151', fontWeight: unit === areaUnit ? '700' : '400' }}>{unit}</Text>
+                            </TouchableOpacity>
+                        ))}</ScrollView>
+                    </Pressable>
+                </Pressable>
+            </Modal>
         </View>
     );
 });
@@ -180,7 +280,7 @@ export default function FilterModal() {
     const pathname = usePathname();
     const dispatch = useDispatch();
     const insets = useSafeAreaInsets();
-    const { isOpen, address, locationCoordinates, tags, propertyTypes, propertySubTypes, budgetRange, areaRange, possessionStatus } = useSelector((state) => state.filter);
+    const { isOpen, address, locationCoordinates, tags, propertyTypes, propertySubTypes, budgetRange, areaRange, areaUnit = "Square Feet (Sq. ft)", possessionStatus } = useSelector((state) => state.filter);
     const [localAddress, setLocalAddress] = useState(address);
     const [geocoding, setGeocoding] = useState(false);
     const [suggestions, setSuggestions] = useState([]);
@@ -436,6 +536,8 @@ export default function FilterModal() {
                         {/* Area Range */}
                         {!plotOnly && <AreaRangeSection
                             areaRange={areaRange}
+                            areaUnit={areaUnit}
+                            onUnitChange={(unit) => dispatch(setAreaUnit(unit))}
                             onChange={(v) => dispatch(setAreaRange(v))}
                             onDragStart={handleSliderDragStart}
                             onDragEnd={handleSliderDragEnd}
