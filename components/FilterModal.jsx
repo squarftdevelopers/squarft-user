@@ -209,7 +209,6 @@ export default function FilterModal() {
             return undefined;
         }
         if (selectingSuggestion.current) {
-            selectingSuggestion.current = false;
             return undefined;
         }
 
@@ -342,6 +341,7 @@ export default function FilterModal() {
                                 <TextInput
                                     value={localAddress}
                                     onChangeText={(text) => {
+                                        selectingSuggestion.current = false;
                                         setLocalAddress(text);
                                         setSelectedLocation(null);
                                         setSelectedLocationAddress("");
