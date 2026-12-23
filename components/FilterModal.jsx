@@ -55,7 +55,7 @@ const PROPERTY_TYPES = [
     { label: 'Showroom', type: 'Showroom' },
     { label: 'Office', type: 'Office' },
 ];
-const SUB_TYPES = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', '5+ BHK'];
+const SUB_TYPES = ['1 BHK', '2 BHK', '3 BHK', '4 BHK', '5 BHK', '5+ BHK'];
 const SUB_TYPE_ELIGIBLE_PROPERTY_TYPES = ['Apartment', 'Rowhouse', 'Villa'];
 const POSSESSION = ['Ready to Move', 'Under Construction'];
 

@@ -182,7 +182,7 @@ export const parseProjectKeywordSearch = (value = '') => {
   const propertyTypes = SEARCH_PROPERTY_TYPES
     .filter(([, aliases]) => aliases.some((alias) => new RegExp(`\\b${alias.replace(/ /g, '\\s+')}\\b`, 'i').test(query)))
     .map(([type]) => type);
-  const bhkMatch = query.match(/\b([1-5])\s*\+?\s*(?:bhk|bedroom|bed)\b/i);
+  const bhkMatch = query.match(/\b([1-5]\+?)\s*(?:bhk|bedroom|bed)\b/i);
   const areaMatch = query.match(/\b([\d,]+)\s*(?:sq\.?\s*(?:ft|feet)|square\s*(?:ft|feet|foot))\b/i);
   const areaSqft = areaMatch ? Number(String(areaMatch[1]).replace(/,/g, '')) : null;
   const currencyPattern = '(?:(?:₹|rs\\.?|inr)\\s*)?';
@@ -286,15 +286,14 @@ export const getBhkValues = (project) => {
   ];
 
   fields.forEach((field) => {
-    const text = normalizeFilterText(field);
+    const text = normalizeFilterText(field).replace(/5\s*bhk\+/g, '5+ bhk');
     if (!text) return;
 
     const matches = text.match(/\d+\+?(?=\s*(?:bhk|bed|bedroom)\b)/g) || [];
     matches.forEach((match) => values.add(match.trim()));
 
-    if (text.includes('bhk')) {
-      const looseMatches = text.match(/\d+\+?/g) || [];
-      looseMatches.forEach((match) => values.add(match.trim()));
+    if (/^\d+(?:\s*[,/&]\s*\d+)+\s*bhk$/.test(text)) {
+      text.match(/\d+/g).forEach(n => values.add(n));
     }
 
     const plainNumber = Number(text);
@@ -317,7 +316,7 @@ export const matchesBhk = (project, selectedSubTypes = []) => {
       const bhkNumber = parseFloat(value);
       if (!Number.isFinite(bhkNumber)) return false;
       if (selectedIsPlus) return bhkNumber >= selectedNumber;
-      return bhkNumber === selectedNumber;
+      return !value.includes('+') && bhkNumber === selectedNumber;
     });
   });
 };

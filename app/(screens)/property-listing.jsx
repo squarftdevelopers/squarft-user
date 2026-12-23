@@ -13,7 +13,7 @@ import EmptyPropertySection from "../../components/EmptyPropertySection";
 import { fetchHighGrowthProjectsThunk } from "../../store/slices/propertiesSlice";
 import { buildProjectAddress, buildProjectPrice, parseProjectPriceAmount, formatProjectPriceAmount, getProjectImageUrls, maskBuilderName, maskProjectName } from "../../services/projectDisplay";
 import ReraStatusBadge, { isReraApproved } from "../../components/ReraStatusBadge";
-import { applyProjectFilters } from "../../services/projectFilters";
+import { applyProjectFilters, getBhkValues } from "../../services/projectFilters";
 import ImageLightbox from "../../components/ImageLightbox";
 
 // Filter constants
@@ -112,50 +112,6 @@ const collectVariantPrices = (project) =>
         ])
         .map(parseProjectPriceAmount)
         .filter(Boolean);
-
-const getBhkValues = (project) => {
-    const values = new Set();
-    const fields = [
-        project.bedrooms,
-        project.bhk,
-        project.bhk_config,
-        project.configuration,
-        project.configurations,
-        project.configs,
-        ...(Array.isArray(project.available_configurations) ? project.available_configurations : []),
-        project.property_subtype,
-        project.propertySubtype,
-        project.sub_type,
-        ...(Array.isArray(project.subTypes) ? project.subTypes : []),
-        ...getNestedUnits(project).flatMap((unit) => [
-            unit?.bedrooms,
-            unit?.bhk,
-            unit?.configuration,
-            unit?.property_subtype,
-            unit?.sub_type,
-            unit?.type,
-            unit?.title,
-        ]),
-    ];
-
-    fields.forEach((field) => {
-        const text = normalizeText(field);
-        if (!text) return;
-
-        const matches = text.match(/\d+\+?(?=\s*(?:bhk|bed|bedroom)\b)/g) || [];
-        matches.forEach((match) => values.add(match.trim()));
-
-        if (text.includes('bhk')) {
-            const looseMatches = text.match(/\d+\+?/g) || [];
-            looseMatches.forEach((match) => values.add(match.trim()));
-        }
-
-        const plainNumber = Number(text);
-        if (Number.isFinite(plainNumber) && plainNumber > 0) values.add(String(plainNumber));
-    });
-
-    return values;
-};
 
 const getPossessionStatuses = (project) => {
     const values = [
