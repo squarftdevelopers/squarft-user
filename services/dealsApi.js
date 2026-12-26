@@ -167,13 +167,17 @@ export const dealsApi = {
             body: JSON.stringify({ transaction_id }),
         }),
 
-    uploadDocument: (dealId, { name, type = 'kyc', file }, token) => {
+    uploadDocument: (dealId, { documentId, name, type = 'kyc', file }, token) => {
         const formData = new FormData();
         formData.append('name', name);
         formData.append('type', type);
         formData.append('file', file);
 
-        return request(`/api/v1/deals/${encodeURIComponent(dealId)}/documents`, token, {
+        const path = documentId
+            ? `/api/v1/deals/${encodeURIComponent(dealId)}/documents/${encodeURIComponent(documentId)}/upload`
+            : `/api/v1/deals/${encodeURIComponent(dealId)}/documents`;
+
+        return request(path, token, {
             method: 'POST',
             body: formData,
         });

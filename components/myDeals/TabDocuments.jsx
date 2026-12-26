@@ -1,5 +1,5 @@
 import { pickUpload } from "../../utils/pickUpload";
-import { View, Text, Pressable, Animated, Modal, Image, TouchableOpacity, ActivityIndicator, Alert, Easing } from 'react-native';
+import { View, Text, Pressable, Animated, Modal, Image, TouchableOpacity, ActivityIndicator, Alert, Easing, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useRef, useEffect, useState } from 'react';
@@ -68,8 +68,12 @@ const getUploadDocumentType = (doc = {}) => {
     return token.slice(0, 50) || 'document';
 };
 
+const isImageDocument = (uri, mimeType) => (
+    String(mimeType || '').startsWith('image/')
+    || /\.(jpg|jpeg|png|gif|webp)(?:\?.*)?$/i.test(String(uri || ''))
+);
+
 const TabDocuments = memo(function TabDocuments({ documents = [], dealId }) {
-    const [uploaded, setUploaded] = useState({});
     const [viewer, setViewer] = useState(null);
     const [uploadingDocId, setUploadingDocId] = useState(null);
     const dispatch = useDispatch();
@@ -167,19 +171,27 @@ const TabDocuments = memo(function TabDocuments({ documents = [], dealId }) {
             setUploadingDocId(doc.id);
             const savedDoc = await dispatch(uploadDocument({
                 dealId,
+                documentId: doc.source === 'user' && /^\d+$/.test(String(doc.id)) ? doc.id : null,
                 name: doc.title ?? doc.name ?? pickedFile.name,
                 type: getUploadDocumentType(doc),
                 file: pickedFile,
             })).unwrap();
-            setUploaded((prev) => ({
-                ...prev,
-                [doc.id]: pickedFile,
-                [savedDoc?.data?.document?.id || savedDoc?.data?.id]: pickedFile,
-            }));
+            if (!savedDoc?.data?.document?.id && !savedDoc?.data?.id) {
+                throw new Error('The server did not confirm the document upload.');
+            }
         } catch (error) {
-            Alert.alert('Upload Failed', error || 'Unable to upload this document. Please try again.');
+            Alert.alert('Upload Failed', error?.message || error || 'Unable to upload this document. Please try again.');
         } finally {
             setUploadingDocId(null);
+        }
+    };
+
+    const openDocument = async (uri) => {
+        try {
+            await Linking.openURL(uri);
+        } catch (error) {
+            console.error('Unable to open deal document:', error);
+            Alert.alert('Unable to open document', 'Please try again or download the document later.');
         }
     };
 
@@ -199,18 +211,14 @@ const TabDocuments = memo(function TabDocuments({ documents = [], dealId }) {
             {Object.entries(grouped).map(([sectionTitle, docs], sIndex) => (
                 <View key={`doc-section-${sIndex}`}>
                     <Text className="text-[10px] font-manrope-bold text-[#9CA3AF] uppercase tracking-widest mt-4 mb-2">
-                        {sectionTitle}
+                        {sectionTitle.replace(/_/g, ' ')}
                     </Text>
                     {docs.map((doc) => {
                         const styles = getDocStyles(doc.status);
-                        const file = uploaded[doc.id];
-                        // viewable: locally picked file OR already uploaded URL from server
                         const serverUri = doc.file_url || doc.url || null;
-                        const viewUri = file?.uri ?? serverUri;
-                        const viewType = file?.type ?? doc.type ?? (serverUri?.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? 'image' : 'pdf');
-                        const viewName = file?.name ?? doc.name ?? doc.title ?? 'Document';
+                        const viewType = doc.mimeType || doc.mime_type || (isImageDocument(serverUri) ? 'image' : 'application/pdf');
                         const docStatus = normalizeDocStatus(doc.status);
-                        const isUploadable = false;
+                        const isUploadable = ['required', 'rejected'].includes(docStatus);
                         return (
                             <View
                                 key={`doc-item-${doc.id}`}
@@ -221,40 +229,59 @@ const TabDocuments = memo(function TabDocuments({ documents = [], dealId }) {
                                 </View>
                                 <View className="flex-1 justify-center">
                                     <Text className="text-[13px] font-manrope-bold text-[#111827] mb-0.5">
-                                        {file ? file.name : (doc.name ?? doc.title)}
+                                        {doc.name ?? doc.title}
                                     </Text>
                                     <Text className="text-[11px] font-manrope-medium text-[#9CA3AF] mb-1">
-                                        {file ? 'Uploaded' : (doc.meta ?? doc.file_size ?? '')}
+                                        {doc.meta ?? doc.file_size ?? ''}
                                     </Text>
-                                    <View className={`self-start px-2 py-[2px] rounded-[4px] ${file ? 'bg-[#E6F6ED]' : styles.badgeBg}`}>
-                                        <Text className={`text-[9px] font-manrope-bold ${file ? 'text-[#22A559]' : styles.badgeText}`}>
-                                            {file ? 'Uploaded' : statusLabel(doc.status)}
+                                    <View className={`self-start px-2 py-[2px] rounded-[4px] ${styles.badgeBg}`}>
+                                        <Text className={`text-[9px] font-manrope-bold ${styles.badgeText}`}>
+                                            {statusLabel(doc.status)}
                                         </Text>
                                     </View>
                                 </View>
                                 <View className="flex-row items-center gap-[4px]">
                                     <Pressable
-                                        onPress={() => viewUri && setViewer({ uri: viewUri, type: viewType, name: viewName })}
+                                        onPress={() => {
+                                            if (!serverUri) return;
+                                            if (isImageDocument(serverUri, viewType)) {
+                                                setViewer({ uri: serverUri, type: viewType, name: doc.name ?? doc.title ?? 'Document' });
+                                            } else {
+                                                openDocument(serverUri);
+                                            }
+                                        }}
+                                        disabled={!serverUri}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`View ${doc.name ?? doc.title ?? 'document'}`}
                                         className="w-[28px] h-[28px] rounded-[8px] items-center justify-center"
-                                        style={{ backgroundColor: viewUri ? '#EEF2FF' : '#F1F3FF' }}
+                                        style={{ backgroundColor: serverUri ? '#EEF2FF' : '#F1F3FF', opacity: serverUri ? 1 : 0.5 }}
                                     >
-                                        <Ionicons name="eye" size={14} color={viewUri ? '#4A43EC' : '#6B7280'} />
+                                        <Ionicons name="eye" size={14} color={serverUri ? '#4A43EC' : '#6B7280'} />
                                     </Pressable>
                                     {isUploadable ? (
                                         <Pressable
                                             onPress={() => handleUpload(doc)}
                                             disabled={uploading}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`Upload ${doc.name ?? doc.title ?? 'document'}`}
                                             className="w-[28px] h-[28px] bg-[#F1F3FF] rounded-[8px] items-center justify-center"
                                         >
                                             {(uploading && uploadingDocId === doc.id) ? (
                                                 <ActivityIndicator size={12} color="#4F48ED" />
                                             ) : (
-                                                <Ionicons name="cloud-upload-outline" size={15} color={file ? '#22A559' : '#8DA4D4'} />
+                                                <Ionicons name="cloud-upload-outline" size={15} color="#4A43EC" />
                                             )}
                                         </Pressable>
                                     ) : (
-                                        <Pressable className="w-[28px] h-[28px] bg-[#F1F3FF] rounded-[8px] items-center justify-center">
-                                            <Ionicons name="arrow-down-circle" size={16} color="#8DA4D4" />
+                                        <Pressable
+                                            onPress={() => serverUri && openDocument(serverUri)}
+                                            disabled={!serverUri}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`Download ${doc.name ?? doc.title ?? 'document'}`}
+                                            className="w-[28px] h-[28px] bg-[#F1F3FF] rounded-[8px] items-center justify-center"
+                                            style={{ opacity: serverUri ? 1 : 0.5 }}
+                                        >
+                                            <Ionicons name="arrow-down-circle" size={16} color={serverUri ? '#4A43EC' : '#8DA4D4'} />
                                         </Pressable>
                                     )}
                                 </View>
@@ -277,7 +304,7 @@ const TabDocuments = memo(function TabDocuments({ documents = [], dealId }) {
                             const isImage =
                                 viewer.type === 'image' ||
                                 viewer.type?.startsWith('image/') ||
-                                viewer.uri?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+                                isImageDocument(viewer.uri, viewer.type);
                             return isImage ? (
                                 <Image
                                     source={{ uri: viewer.uri }}

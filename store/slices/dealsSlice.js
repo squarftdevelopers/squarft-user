@@ -122,7 +122,7 @@ const normalizeDocument = (document = {}) => ({
     title: document.title || document.name || 'Document',
     name: document.name || document.title || 'Document',
     file_url: document.file_url || document.url || null,
-    category: document.category || document.type || 'DOCUMENTS',
+    category: document.category || (document.type === 'project_document' ? 'DOCUMENTS' : document.type) || 'DOCUMENTS',
 });
 
 const normalizeTimelineItem = (item = {}, index = 0) => ({
@@ -256,7 +256,7 @@ export const submitPaymentProof = createAsyncThunk(
 
 export const uploadDocument = createAsyncThunk(
     'deals/uploadDocument',
-    async ({ dealId, name, type, file }, { getState, rejectWithValue }) => {
+    async ({ dealId, documentId, name, type, file }, { getState, rejectWithValue }) => {
         try {
             const state = getState();
             const token = state.auth.token;
@@ -265,6 +265,7 @@ export const uploadDocument = createAsyncThunk(
             logDealUploadDebug('upload thunk input', {
                 dealId,
                 apiDealId,
+                documentId,
                 name,
                 type,
                 fileName: file?.name,
@@ -275,7 +276,7 @@ export const uploadDocument = createAsyncThunk(
                 return rejectWithValue('Unable to upload: deal UUID is missing.');
             }
 
-            return await dealsApi.uploadDocument(apiDealId, { name, type, file }, token);
+            return await dealsApi.uploadDocument(apiDealId, { documentId, name, type, file }, token);
         } catch (e) {
             return rejectWithValue(e.message);
         }
@@ -347,10 +348,18 @@ const dealsSlice = createSlice({
                 state.uploading = false;
                 const document = action.payload.data?.document || action.payload.data;
                 if (state.currentDeal) {
-                    state.currentDeal.documents = [
-                        ...(state.currentDeal.documents ?? []),
-                        normalizeDocument(document),
-                    ];
+                    const normalized = normalizeDocument(document);
+                    const existingIndex = (state.currentDeal.documents ?? []).findIndex(
+                        (item) => String(item.id) === String(normalized.id)
+                    );
+                    if (existingIndex >= 0) {
+                        state.currentDeal.documents[existingIndex] = normalized;
+                    } else {
+                        state.currentDeal.documents = [
+                            ...(state.currentDeal.documents ?? []),
+                            normalized,
+                        ];
+                    }
                 }
             })
             .addCase(uploadDocument.rejected, (state, action) => { state.uploading = false; state.uploadError = action.payload; });
