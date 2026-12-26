@@ -4,8 +4,8 @@ import Svg, { Path, Defs, LinearGradient, Stop } from "react-native-svg";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSelector } from "react-redux";
 import { propertyApi } from "../../services/propertyApi";
+import { projectApi } from "../../services/projectApi";
 import { Shimmer } from "../SkeletonLoader";
-import EmptyPropertySection from "../EmptyPropertySection";
 
 const PERIODS = ["1Y", "3Y", "5Y"];
 
@@ -38,10 +38,6 @@ function PropertyTourSkeleton() {
                 <Shimmer style={{ width: 100, height: 12, marginBottom: 8 }} />
                 <Shimmer style={{ width: 145, height: 16, marginBottom: 32 }} />
                 <Shimmer style={{ width: '100%', height: 120, borderRadius: 12 }} />
-            </View>
-            <Shimmer style={{ width: 160, height: 18, marginLeft: 16, marginBottom: 20 }} />
-            <View style={{ marginHorizontal: 24 }}>
-                {[0, 1].map((item) => <Shimmer key={item} style={{ width: '100%', height: 76, borderRadius: 16, marginBottom: 15 }} />)}
             </View>
         </View>
     );
@@ -124,45 +120,12 @@ function MarketGraph({ chartData, period }) {
     );
 }
 
-function MiniGraph({ data }) {
-    const W = 60;
-    const H = 28;
-
-    // Use mini chart data if available
-    if (!data || data.length === 0) {
-        return <View style={{ width: W, height: H }} />;
-    }
-
-    // Normalize data to fit the mini graph
-    const max = Math.max(...data);
-    const min = Math.min(...data);
-    const range = max - min || 1;
-
-    const pts = data.map((val, i) => ({
-        x: (i / (data.length - 1)) * W,
-        y: H - ((val - min) / range) * (H - 4) - 2,
-    }));
-
-    let d = `M ${pts[0].x} ${pts[0].y}`;
-    for (let i = 1; i < pts.length; i++) {
-        const p = pts[i - 1], c = pts[i];
-        const cpx = (p.x + c.x) / 2;
-        d += ` C ${cpx} ${p.y}, ${cpx} ${c.y}, ${c.x} ${c.y}`;
-    }
-
-    return (
-        <Svg width={W} height={H}>
-            <Path d={d} stroke="#873600" strokeWidth="2" fill="none" strokeLinecap="round" />
-        </Svg>
-    );
-}
-
 export default function PropertyTour({ project }) {
     const [period, setPeriod] = useState("3Y");
     const [trajectoryData, setTrajectoryData] = useState(null);
-    const [recommendedProjects, setRecommendedProjects] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [recommendedLoading, setRecommendedLoading] = useState(true);
+    const [activityStats, setActivityStats] = useState(null);
+    const [activityLoading, setActivityLoading] = useState(true);
     
     // Get token from Redux store
     const { token } = useSelector((state) => state.auth);
@@ -194,33 +157,46 @@ export default function PropertyTour({ project }) {
         fetchTrajectory();
     }, [project?.id, period, token]);
 
-    // Fetch recommended projects
     useEffect(() => {
-        const fetchRecommended = async () => {
-            if (!token) {
-                console.warn('No token available for recommended projects');
-                setRecommendedLoading(false);
+        let cancelled = false;
+
+        const fetchActivityStats = async () => {
+            if (!project?.id) {
+                setActivityStats(null);
+                setActivityLoading(false);
                 return;
             }
 
-            setRecommendedLoading(true);
+            setActivityLoading(true);
+            setActivityStats(null);
             try {
-                const params = {};
-                if (project?.city) params.city = project.city;
-
-                const response = await propertyApi.getRecommendedProjectsByAppreciation(token, params);
-                if (response.success && response.data) {
-                    setRecommendedProjects(response.data.slice(0, 4)); // Top 4
+                const response = await projectApi.getProjectActivityStats(project.id, token);
+                const stats = response?.data;
+                if (
+                    !response?.success
+                    || !Number.isInteger(stats?.unique_viewers_today)
+                    || stats.unique_viewers_today < 0
+                    || !Number.isInteger(stats?.site_visits_today)
+                    || stats.site_visits_today < 0
+                ) {
+                    throw new Error("Invalid project activity response");
                 }
+                if (!cancelled) setActivityStats(stats);
             } catch (error) {
-                console.error('Failed to fetch recommended projects:', error);
+                if (!cancelled) {
+                    setActivityStats(null);
+                    console.warn("Project activity unavailable:", error.message);
+                }
             } finally {
-                setRecommendedLoading(false);
+                if (!cancelled) setActivityLoading(false);
             }
         };
 
-        fetchRecommended();
-    }, [project?.city, token]);
+        fetchActivityStats();
+        return () => {
+            cancelled = true;
+        };
+    }, [project?.id, token]);
 
     const locationLabel = trajectoryData?.location || project?.location?.split(',')[0] || '';
     const currentPriceFormatted = trajectoryData?.current_price_formatted
@@ -233,6 +209,12 @@ export default function PropertyTour({ project }) {
             : '');
     const marketHealth = trajectoryData?.market_health || '';
     const periodLabel = period === '1Y' ? '1 YEAR' : period === '3Y' ? '3 YEAR' : '5 YEAR';
+    const viewersTodayText = activityStats
+        ? `${activityStats.unique_viewers_today} ${activityStats.unique_viewers_today === 1 ? 'person' : 'people'} viewed today`
+        : activityLoading ? 'Loading activity...' : 'View activity unavailable';
+    const siteVisitsTodayText = activityStats
+        ? `${activityStats.site_visits_today} site visits booked today`
+        : activityLoading ? 'Loading activity...' : 'Visit activity unavailable';
 
     // Market health color based on status
     const getMarketHealthColor = (health) => {
@@ -315,7 +297,7 @@ export default function PropertyTour({ project }) {
 
             {/* 2. Market Health & Graph Card  */}
             <View style={{
-                marginHorizontal: 30,
+                marginHorizontal: 16,
                 backgroundColor: '#fff',
                 borderRadius: 20,
                 padding: 20,
@@ -339,70 +321,18 @@ export default function PropertyTour({ project }) {
                 </View>
             </View>
 
-            {/* Recommended Properties */}
-            <Text style={{ fontSize: 15, fontWeight: '700', color: '#111827', marginHorizontal: 16, marginBottom: 25 }}>Recommended Property</Text>
-            <View style={{ marginHorizontal: 24,   marginBottom: 26  }}>
-                {recommendedLoading ? (
-                    <View>{[0, 1].map((item) => <Shimmer key={item} style={{ width: '100%', height: 76, borderRadius: 16, marginBottom: 15 }} />)}</View>
-                ) : recommendedProjects.length > 0 ? (
-                    recommendedProjects.map((item) => (
-                        <View
-                            key={item.id}
-                            style={{
-                                backgroundColor: '#fff',
-                                borderRadius: 16,
-                                borderWidth: 1,
-                                borderColor: '#F3F4F6',
-                                marginBottom: 15, 
-                                paddingHorizontal: 14,
-                                paddingVertical: 18,
-                                shadowRadius: 8,
-                                elevation: 0
-                            }}
-                        >
-                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                                <View style={{ flex: 1 }}>
-                                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#111827' }} numberOfLines={1}>{item.name}</Text>
-                                    <Text style={{ fontSize: 11, color: '#111827', marginTop: 2 }}>{item.current_price_formatted || 'N/A'}</Text>
-                                </View>
-
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                                   
-                                    <MiniGraph data={item.mini_chart_data} />
-
-                                    <View style={{  borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
-                                        <Text style={{ fontSize: 12, color: '#873600', fontWeight: '700' }}>{item.appreciation_label || 'N/A'}</Text>
-                                    </View>
-                                </View>
-                            </View>
-                        </View>
-                    ))
-                ) : (
-                    <EmptyPropertySection
-                        icon="compass-outline"
-                        title="No Recommended Projects"
-                        description="Market insights and price trends will update as new listings go live."
-                        variant="compact"
-                        style={{ marginHorizontal: 4, marginVertical: 8 }}
-                    />
-                )}
-            </View>
-
             {/* Market Activity */}
             <View style={{ marginHorizontal: 16, marginTop: 16, backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#d7dde8ff', padding: 18 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
                     <Text style={{ fontSize: 11, color: '#9CA3AF', fontWeight: '600', letterSpacing: 0.5 }}>MARKET ACTIVITY</Text>
-                    <View style={{ backgroundColor: '#e2d6fbff', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-                        <Text style={{ fontSize: 10, color: '#4A43EC', fontWeight: '700' }}>High Interest</Text>
-                    </View>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                     <Ionicons name="eye-outline" size={16} color="#4A43EC" />
-                    <Text style={{ fontSize: 13, color: '#374151' }}>23 people viewed today</Text>
+                    <Text style={{ fontSize: 13, color: '#374151' }}>{viewersTodayText}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                    <Ionicons name="person-outline" size={16} color="#F97316" />
-                    <Text style={{ fontSize: 13, color: '#374151' }}>4 buyers contacted seller</Text>
+                    <Ionicons name="calendar-outline" size={16} color="#F97316" />
+                    <Text style={{ fontSize: 13, color: '#374151' }}>{siteVisitsTodayText}</Text>
                 </View>
                
             </View>

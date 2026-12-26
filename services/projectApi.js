@@ -98,6 +98,9 @@ export const projectApi = {
     recordProjectView: (projectId, token) =>
         request(`/api/v1/projects/${encodeURIComponent(projectId)}/view`, token, { method: 'POST' }),
 
+    getProjectActivityStats: (projectId, token) =>
+        request(`/api/v1/projects/${encodeURIComponent(projectId)}/activity-stats`, token),
+
     getRecentProjectViews: (token) =>
         request('/api/v1/projects/activity/recent', token),
 
