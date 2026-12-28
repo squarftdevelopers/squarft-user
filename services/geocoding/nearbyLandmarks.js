@@ -1,3 +1,6 @@
+import { singleFlight } from './inFlight';
+
+const shareSearch = singleFlight();
 const CATEGORIES = [
     { type: "school", label: "School", icon: "school-outline" },
     { type: "hospital", label: "Hospital", icon: "medical-outline" },
@@ -52,7 +55,13 @@ async function fetchCategoryPlaces(category, latitude, longitude, apiKey, radius
     }
 }
 
-export async function fetchNearbyLandmarks({ latitude, longitude, apiKey, radius = 2500, limit = 3 }) {
+export function fetchNearbyLandmarks(options) {
+    const { latitude, longitude, apiKey, radius = 2500, limit = 3 } = options;
+    const key = JSON.stringify([latitude, longitude, apiKey, radius, limit]);
+    return shareSearch(key, () => loadNearbyLandmarks(options));
+}
+
+async function loadNearbyLandmarks({ latitude, longitude, apiKey, radius = 2500, limit = 3 }) {
     if (!apiKey || latitude == null || longitude == null) return [];
 
     const perCategory = await Promise.all(

@@ -461,7 +461,7 @@ export default function ProjectDetail() {
   const dispatch = useDispatch();
   const savedProjects = useSelector((s) => s.properties.favouriteProjects);
   const recommendedProperties = useSelector((s) => s.properties.recommended);
-  const { details: apiProject, floorPlans, resale, landmarks, amenities, similarProperties, currentDetailSlug, error: apiError } = useSelector((s) => s.project);
+  const { details: apiProject, floorPlans, resale, landmarks, landmarkRequest, amenities, similarProperties, currentDetailSlug, error: apiError } = useSelector((s) => s.project);
   const { list: projectList } = useSelector((s) => s.project);
   const { currentBuilder } = useSelector((s) => s.builder);
   const { isLoggedIn, token } = useSelector((s) => s.auth);
@@ -1018,7 +1018,7 @@ export default function ProjectDetail() {
 
         {/* Tab Content */}
         {activeTab === "Overview" && <Overview project={project} buildingPermission={buildingPermission} />}
-        {activeTab === "Highlights" && <Highlights project={project} />}
+        {activeTab === "Highlights" && <Highlights key={resolvedProjectSlug || detailLookupKey} project={project} pendingId={landmarkRequest?.slug === resolvedProjectSlug ? landmarkRequest?.id : null} />}
         {activeTab === "Property Tour" && <PropertyTour project={project} />}
       </ScrollView>
 

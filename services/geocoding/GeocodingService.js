@@ -4,7 +4,10 @@
  */
 
 import { GeocodeCacheImpl } from './cache';
+import { singleFlight } from './inFlight';
 import { delay } from './utils';
+
+const shareLookup = singleFlight();
 
 export class GeocodingService {
   constructor(config) {
@@ -33,6 +36,12 @@ export class GeocodingService {
     // Build API URL
     const url = this.buildGeocodingUrl(address);
 
+    const coordinate = await shareLookup(url, () => this.lookupAddress(url));
+    if (coordinate) this.cache.set(address, coordinate);
+    return coordinate;
+  }
+
+  async lookupAddress(url) {
     try {
       const response = await fetch(url);
 
@@ -43,11 +52,6 @@ export class GeocodingService {
 
       const data = await response.json();
 
-      // Log the full response for debugging
-      if (data.status !== 'OK') {
-        console.log('Geocoding API Response:', JSON.stringify(data, null, 2));
-      }
-
       // Handle different response statuses
       if (data.status === 'OK' && data.results.length > 0) {
         const result = data.results[0];
@@ -56,12 +60,9 @@ export class GeocodingService {
           longitude: result.geometry.location.lng,
         };
 
-        // Cache successful result
-        this.cache.set(address, coordinate);
         return coordinate;
       } else if (data.status === 'ZERO_RESULTS') {
-        // Cache null result to prevent repeated failed lookups
-        this.cache.set(address, null);
+        // A later search may retry an empty result.
         return null;
       } else if (data.status === 'OVER_QUERY_LIMIT') {
         console.warn('Geocoding API rate limit exceeded');
@@ -86,12 +87,13 @@ export class GeocodingService {
    * Geocode multiple addresses in batches with rate limiting
    * Returns map of address to coordinates (or null)
    */
-  async geocodeBatch(addresses, onProgress) {
+  async geocodeBatch(addresses, onProgress, isCurrent = () => true) {
     const results = new Map();
     const BATCH_SIZE = 10;
     const DELAY_MS = 200;
 
     for (let i = 0; i < addresses.length; i += BATCH_SIZE) {
+      if (!isCurrent()) break;
       const batch = addresses.slice(i, i + BATCH_SIZE);
 
       // Process batch in parallel

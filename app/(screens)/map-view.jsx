@@ -520,8 +520,10 @@ export default function MapViewScreen() {
 
     // Geocode projects on mount or when visible projects change
     useEffect(() => {
+        let active = true;
         const geocodeProjects = async () => {
             if (visibleProjects.length === 0) {
+                setIsGeocoding(false);
                 setGeocodedProjects([]);
                 return;
             }
@@ -544,8 +546,10 @@ export default function MapViewScreen() {
             try {
                 const results = await processProjectsForMap(
                     visibleProjects,
-                    geocodingServiceRef.current
+                    geocodingServiceRef.current,
+                    () => active
                 );
+                if (!active) return;
 
                 const sourceBreakdown = results.reduce((acc, r) => {
                     acc[r.source] = (acc[r.source] || 0) + 1;
@@ -559,6 +563,7 @@ export default function MapViewScreen() {
 
                 setGeocodedProjects(results);
             } catch (error) {
+                if (!active) return;
                 console.error('Project geocoding failed:', error?.message || error);
                 setGeocodingError('Geocoding failed. Using approximate locations.');
                 const fallbackResults = visibleProjects.map((project) => ({
@@ -568,11 +573,12 @@ export default function MapViewScreen() {
                 }));
                 setGeocodedProjects(fallbackResults);
             } finally {
-                setIsGeocoding(false);
+                if (active) setIsGeocoding(false);
             }
         };
 
         geocodeProjects();
+        return () => { active = false; };
     }, [visibleProjects]);
 
     const projectsWithCoordinates = useMemo(
@@ -665,7 +671,9 @@ export default function MapViewScreen() {
         }
     };
 
+    const pendingRoute = useRef(null);
     const clearRoute = () => {
+        pendingRoute.current = null;
         setRouteCoordinates([]);
         setRouteInfo(null);
         setRoutingProjectId(null);
@@ -686,6 +694,10 @@ export default function MapViewScreen() {
             return;
         }
 
+        const key = JSON.stringify([id, coordinate.latitude, coordinate.longitude]);
+        if (pendingRoute.current?.key === key) return;
+        const request = { key };
+        pendingRoute.current = request;
         setRoutingProjectId(id);
         setRouteError(null);
 
@@ -697,6 +709,7 @@ export default function MapViewScreen() {
             );
             const data = await response.json();
 
+            if (pendingRoute.current !== request) return;
             if (data.status !== "OK" || !data.routes?.length) {
                 throw new Error(data.error_message || data.status || "No route found");
             }
@@ -712,11 +725,15 @@ export default function MapViewScreen() {
                 duration: leg?.duration?.text,
             });
         } catch (error) {
+            if (pendingRoute.current !== request) return;
             console.error("Route preview failed:", error?.message || error);
             setRouteError("Couldn't load route preview. Opening Maps instead.");
             openNavigation(coordinate, userLocation);
         } finally {
-            setRoutingProjectId(null);
+            if (pendingRoute.current === request) {
+                pendingRoute.current = null;
+                setRoutingProjectId(null);
+            }
         }
     };
 

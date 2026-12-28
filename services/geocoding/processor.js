@@ -11,7 +11,7 @@ import { getFallbackCoordinate } from './fallback';
  * - Geocodes addresses for projects without coordinates
  * - Applies fallback coordinates for failed geocoding
  */
-export async function processProjectsForMap(projects, geocodingService) {
+export async function processProjectsForMap(projects, geocodingService, isCurrent = () => true) {
   const results = [];
   const toGeocode = [];
 
@@ -39,7 +39,8 @@ export async function processProjectsForMap(projects, geocodingService) {
       buildAddressString(project.city, project.area, project.pincode)
     );
 
-    const geocodeResults = await geocodingService.geocodeBatch(addresses);
+    const geocodeResults = await geocodingService.geocodeBatch([...new Set(addresses)], undefined, isCurrent);
+    if (!isCurrent()) return [];
 
     // Step 3: Process geocoding results with fallback
     for (let i = 0; i < toGeocode.length; i++) {

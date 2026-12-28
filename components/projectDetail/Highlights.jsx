@@ -142,15 +142,26 @@ function AmenityItem({ item, col, totalInRow, isLastRow }) {
     );
 }
 
-export default function Highlights({ project }) {
+export default function Highlights({ project, pendingId }) {
     const [showAll, setShowAll] = useState(false);
     const [googleLandmarks, setGoogleLandmarks] = useState([]);
     const [isLoadingLandmarks, setIsLoadingLandmarks] = useState(false);
+    // Bound the wait so a stalled backend cannot block the existing Google fallback.
+    const [expiredId, setExpiredId] = useState(null);
+    const waiting = Boolean(pendingId && pendingId !== expiredId);
+    useEffect(() => {
+        if (!pendingId) return;
+        const timer = setTimeout(() => setExpiredId(pendingId), 1500);
+        return () => clearTimeout(timer);
+    }, [pendingId]);
     const hasBackendLandmarks = Array.isArray(project?.landmarks) && project.landmarks.length > 0;
     const amenities = Array.isArray(project?.amenities) ? project.amenities : [];
 
     useEffect(() => {
-        if (hasBackendLandmarks || !GOOGLE_MAPS_API_KEY) return;
+        if (hasBackendLandmarks || !GOOGLE_MAPS_API_KEY || waiting) {
+            setIsLoadingLandmarks(false);
+            return;
+        }
 
         let cancelled = false;
 
@@ -183,7 +194,7 @@ export default function Highlights({ project }) {
         return () => {
             cancelled = true;
         };
-    }, [hasBackendLandmarks, project?.latitude, project?.longitude, project?.location, project?.area, project?.city, project?.pincode]);
+    }, [waiting, hasBackendLandmarks, project?.latitude, project?.longitude, project?.location, project?.area, project?.city, project?.pincode]);
 
     const landmarks = hasBackendLandmarks
         ? project.landmarks
@@ -216,7 +227,7 @@ export default function Highlights({ project }) {
         });
     };
 
-    if (isLoadingLandmarks) return <HighlightsSkeleton />;
+    if (!hasBackendLandmarks && (isLoadingLandmarks || (waiting && GOOGLE_MAPS_API_KEY))) return <HighlightsSkeleton />;
 
     return (
         <View style={{ paddingBottom: 16 }}>

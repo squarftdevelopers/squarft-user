@@ -1,3 +1,4 @@
+import { createPlacesSession } from "../../services/geocoding/placesSession";
 import MapWithLayers from "../../components/MapWithLayers";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Keyboard, KeyboardAvoidingView, Platform, SafeAreaView, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -72,34 +73,42 @@ export default function LocationPicker() {
     }
   };
 
+  const [placesSession] = useState(createPlacesSession);
+  const selectingSuggestion = useRef(false);
+
   useEffect(() => {
     const query = searchQuery.trim();
     if (query.length < 2) {
+      placesSession.end();
       setSuggestions([]);
       setSearching(false);
       return undefined;
     }
 
+    if (selectingSuggestion.current) return;
+    let active = true;
     const timer = setTimeout(async () => {
       if (!GOOGLE_MAPS_API_KEY) return;
       try {
         setSearching(true);
         const response = await fetch(
-          `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&components=country:in&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`,
+          `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&components=country:in&sessiontoken=${placesSession.prediction()}&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`,
         );
         const result = await response.json();
-        setSuggestions(result.status === "OK" ? result.predictions || [] : []);
+        if (active) setSuggestions(result.status === "OK" ? result.predictions || [] : []);
       } catch {
-        setSuggestions([]);
+        if (active) setSuggestions([]);
       } finally {
-        setSearching(false);
+        if (active) setSearching(false);
       }
     }, 350);
 
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+    return () => { active = false; clearTimeout(timer); };
+  }, [searchQuery, placesSession]);
 
   const selectSearchResult = async (suggestion) => {
+    const token = placesSession.end();
+    selectingSuggestion.current = true;
     Keyboard.dismiss();
     setSuggestions([]);
     setSearchQuery(suggestion.description);
@@ -108,7 +117,7 @@ export default function LocationPicker() {
       setSearching(true);
       if (GOOGLE_MAPS_API_KEY && suggestion.place_id) {
         const response = await fetch(
-          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(suggestion.place_id)}&fields=geometry,formatted_address&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`,
+          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(suggestion.place_id)}&fields=geometry,formatted_address${token ? `&sessiontoken=${token}` : ""}&key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}`,
         );
         const result = await response.json();
         const location = result.result?.geometry?.location;
@@ -172,7 +181,7 @@ export default function LocationPicker() {
           <Ionicons name="search" size={19} color="#4A43EC" />
           <TextInput
             value={searchQuery}
-            onChangeText={setSearchQuery}
+            onChangeText={(text) => { selectingSuggestion.current = false; setSearchQuery(text); }}
             onSubmitEditing={searchTypedLocation}
             returnKeyType="search"
             placeholder="Search area, street or landmark"

@@ -185,6 +185,7 @@ const projectSlice = createSlice({
         loading: false,
         currentDetailSlug: null,
         currentRelatedSlug: null,
+        landmarkRequest: null,
         error: null,
     },
     reducers: {
@@ -197,6 +198,7 @@ const projectSlice = createSlice({
             state.similarProperties = [];
             state.currentDetailSlug = null;
             state.currentRelatedSlug = null;
+            state.landmarkRequest = null;
             state.error = null;
         },
         setMapProjects: (state, action) => {
@@ -245,6 +247,7 @@ const projectSlice = createSlice({
             })
             .addCase(fetchFloorPlansThunk.pending, (state, action) => {
                 state.currentRelatedSlug = action.meta.arg;
+                state.landmarkRequest = null;
             })
             .addCase(fetchFloorPlansThunk.fulfilled, (state, action) => {
                 if (state.currentRelatedSlug !== action.meta.arg) return;
@@ -263,11 +266,18 @@ const projectSlice = createSlice({
                 if (state.currentRelatedSlug !== action.meta.arg) return;
                 state.resale = [];
             })
+            .addCase(fetchLandmarksThunk.pending, (state, action) => {
+                state.landmarkRequest = { slug: action.meta.arg, id: action.meta.requestId };
+            })
             .addCase(fetchLandmarksThunk.fulfilled, (state, action) => {
+                if (state.landmarkRequest?.id !== action.meta.requestId) return;
+                state.landmarkRequest = null;
                 if (state.currentRelatedSlug !== action.meta.arg) return;
                 state.landmarks = action.payload.data || [];
             })
             .addCase(fetchLandmarksThunk.rejected, (state, action) => {
+                if (state.landmarkRequest?.id !== action.meta.requestId) return;
+                state.landmarkRequest = null;
                 if (state.currentRelatedSlug !== action.meta.arg) return;
                 state.landmarks = [];
             })
