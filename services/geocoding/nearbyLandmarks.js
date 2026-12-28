@@ -1,6 +1,7 @@
 import { singleFlight } from './inFlight';
 
 const shareSearch = singleFlight();
+let retryCombinedAt = 0;
 const CATEGORIES = [
     { type: "school", label: "School", icon: "school-outline" },
     { type: "hospital", label: "Hospital", icon: "medical-outline" },
@@ -55,22 +56,76 @@ async function fetchCategoryPlaces(category, latitude, longitude, apiKey, radius
     }
 }
 
-export function fetchNearbyLandmarks(options) {
-    const { latitude, longitude, apiKey, radius = 2500, limit = 3 } = options;
-    const key = JSON.stringify([latitude, longitude, apiKey, radius, limit]);
-    return shareSearch(key, () => loadNearbyLandmarks(options));
+// Trial only. The combined ranking can differ from six independent legacy searches.
+async function combinedSearch(latitude, longitude, apiKey, radius, limit) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    try {
+        const response = await fetch("https://places.googleapis.com/v1/places:searchNearby", {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+                "Content-Type": "application/json",
+                "X-Goog-Api-Key": apiKey,
+                "X-Goog-FieldMask": "places.id,places.displayName,places.location,places.types",
+            },
+            body: JSON.stringify({
+                includedTypes: CATEGORIES.map(item => item.type),
+                rankPreference: "DISTANCE",
+                maxResultCount: 20,
+                locationRestriction: { circle: { center: { latitude, longitude }, radius } },
+            }),
+        });
+        if (!response.ok) {
+            // Do not repeatedly add a failed request to every legacy batch.
+            if ([401, 403, 429].includes(response.status)) retryCombinedAt = Date.now() + 300000;
+            return null;
+        }
+        const { places } = await response.json();
+        const candidates = [];
+        for (const place of places || []) {
+            const category = CATEGORIES.find(item => place.types?.includes(item.type));
+            const point = place.location;
+            if (!category || !place.id || !place.displayName?.text?.trim()
+                || !Number.isFinite(point?.latitude) || !Number.isFinite(point.longitude)
+                || haversineDistanceMeters(latitude, longitude, point.latitude, point.longitude) > radius) continue;
+            candidates.push({ id: place.id, name: place.displayName.text, label: category.label,
+                icon: category.icon, category: category.type, latitude: point.latitude, longitude: point.longitude });
+        }
+        const cards = nearest(candidates, latitude, longitude, limit);
+        return cards.length === limit ? cards : null;
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timeout);
+    }
 }
 
-async function loadNearbyLandmarks({ latitude, longitude, apiKey, radius = 2500, limit = 3 }) {
+export function fetchNearbyLandmarks(options) {
+    const { latitude, longitude, apiKey, radius = 2500, limit = 3 } = options;
+    const combined = process.env.EXPO_PUBLIC_MAPS_NEARBY_MODE === "combined";
+    const key = JSON.stringify([latitude, longitude, apiKey, radius, limit, combined]);
+    return shareSearch(key, () => loadNearbyLandmarks(options, combined));
+}
+
+async function loadNearbyLandmarks({ latitude, longitude, apiKey, radius = 2500, limit = 3 }, combined) {
     if (!apiKey || latitude == null || longitude == null) return [];
 
+    if (combined && Date.now() >= retryCombinedAt) {
+        const cards = await combinedSearch(Number(latitude), Number(longitude), apiKey, radius, limit);
+        if (cards) return cards;
+    }
     const perCategory = await Promise.all(
         CATEGORIES.map((category) => fetchCategoryPlaces(category, latitude, longitude, apiKey, radius))
     );
 
+    return nearest(perCategory.flat(), latitude, longitude, limit);
+}
+
+function nearest(places, latitude, longitude, limit) {
     const seen = new Set();
     const merged = [];
-    for (const place of perCategory.flat()) {
+    for (const place of places) {
         if (seen.has(place.id)) continue;
         seen.add(place.id);
         merged.push({

@@ -62,20 +62,16 @@ export function isCacheExpired(entry, ttl) {
  * Returns null if coordinates are missing or invalid
  */
 export function getStoredProjectCoordinate(project) {
-  const latitude = Number(project?.latitude);
-  const longitude = Number(project?.longitude);
-
-  if (
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    latitude === 0 ||
-    longitude === 0
-  ) {
-    return null;
+  for (const [lat, lng] of [
+    [project?.latitude, project?.longitude],
+    [project?.location_latitude, project?.location_longitude],
+    [project?.lat, project?.lng],
+  ]) {
+    if (![lat, lng].every(value => typeof value === 'number' || typeof value === 'string')) continue;
+    const coord = { latitude: Number(lat), longitude: Number(lng) };
+    if (coord.latitude && coord.longitude && isValidCoordinate(coord)) return coord;
   }
-
-  const coord = { latitude, longitude };
-  return isValidCoordinate(coord) ? coord : null;
+  return null;
 }
 
 /**

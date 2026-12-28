@@ -25,6 +25,7 @@ import {
 } from "../../store/slices/propertiesSlice";
 import { buildProjectAddress, buildProjectPrice, maskProjectName } from "../../services/projectDisplay";
 import { GeocodingService } from "../../services/geocoding/GeocodingService";
+import { getStoredProjectCoordinate } from "../../services/geocoding/utils";
 import { processProjectsForMap } from "../../services/geocoding/processor";
 import { getFallbackCoordinate } from "../../services/geocoding/fallback";
 import { GOOGLE_MAPS_API_KEY } from "../../services/config";
@@ -134,27 +135,14 @@ const getBhkText = (project) => {
     return project.propertyType || project.property_type || project.type || "Project";
 };
 
-const numberFrom = (...values) => {
-    for (const value of values) {
-        if (value === null || value === undefined || value === "") continue;
-        const number = Number(value);
-        if (Number.isFinite(number)) return number;
-    }
-    return null;
-};
-
-const getStoredProjectCoordinate = (project) => {
-    const latitude = numberFrom(
-        project.latitude,
-        project.location_latitude,
-    );
-    const longitude = numberFrom(
-        project.longitude,
-    );
-
-    if (latitude === null || longitude === null) return null;
-    return { latitude, longitude };
-};
+function pinWithoutLookup(project) {
+    const stored = getStoredProjectCoordinate(project);
+    return {
+        project,
+        coordinate: stored || getFallbackCoordinate(project.city),
+        source: stored ? 'stored' : 'fallback',
+    };
+}
 
 const getInitialRegion = (items, userLocation) => {
     if (items.length > 0) {
@@ -529,12 +517,9 @@ export default function MapViewScreen() {
             }
 
             if (!geocodingServiceRef.current) {
-                setGeocodingError('Google Maps API key missing. Using approximate locations.');
-                const fallbackResults = visibleProjects.map((project) => ({
-                    project,
-                    coordinate: getFallbackCoordinate(project.city),
-                    source: 'fallback',
-                }));
+                const fallbackResults = visibleProjects.map(pinWithoutLookup);
+                setGeocodingError(fallbackResults.some(item => item.source === 'fallback')
+                    ? 'Google Maps API key missing. Using approximate locations.' : null);
                 setGeocodedProjects(fallbackResults);
                 return;
             }
@@ -566,11 +551,7 @@ export default function MapViewScreen() {
                 if (!active) return;
                 console.error('Project geocoding failed:', error?.message || error);
                 setGeocodingError('Geocoding failed. Using approximate locations.');
-                const fallbackResults = visibleProjects.map((project) => ({
-                    project,
-                    coordinate: getFallbackCoordinate(project.city),
-                    source: 'fallback',
-                }));
+                const fallbackResults = visibleProjects.map(pinWithoutLookup);
                 setGeocodedProjects(fallbackResults);
             } finally {
                 if (active) setIsGeocoding(false);

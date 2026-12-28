@@ -3,6 +3,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
 import Constants from "expo-constants";
+import { getStoredProjectCoordinate } from "../../services/geocoding/utils";
 import { GeocodingService } from "../../services/geocoding/GeocodingService";
 import { fetchNearbyLandmarks } from "../../services/geocoding/nearbyLandmarks";
 
@@ -154,6 +155,7 @@ export default function Highlights({ project, pendingId }) {
         const timer = setTimeout(() => setExpiredId(pendingId), 1500);
         return () => clearTimeout(timer);
     }, [pendingId]);
+    const pin = getStoredProjectCoordinate(project);
     const hasBackendLandmarks = Array.isArray(project?.landmarks) && project.landmarks.length > 0;
     const amenities = Array.isArray(project?.amenities) ? project.amenities : [];
 
@@ -168,8 +170,8 @@ export default function Highlights({ project, pendingId }) {
         const loadNearbyLandmarks = async () => {
             setIsLoadingLandmarks(true);
             try {
-                let latitude = project?.latitude;
-                let longitude = project?.longitude;
+                let latitude = pin?.latitude;
+                let longitude = pin?.longitude;
 
                 if (latitude == null || longitude == null) {
                     const geocodingService = getGeocodingService();
@@ -194,7 +196,7 @@ export default function Highlights({ project, pendingId }) {
         return () => {
             cancelled = true;
         };
-    }, [waiting, hasBackendLandmarks, project?.latitude, project?.longitude, project?.location, project?.area, project?.city, project?.pincode]);
+    }, [waiting, hasBackendLandmarks, pin?.latitude, pin?.longitude, project?.location, project?.area, project?.city, project?.pincode]);
 
     const landmarks = hasBackendLandmarks
         ? project.landmarks
