@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "owner": "squarft-team",
     "ios": {
-      "icon": "./assets/icons/app-icon.png",
+      "icon": "./assets/icons/app-icon-ios.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.squarft.user",
       "infoPlist": {
